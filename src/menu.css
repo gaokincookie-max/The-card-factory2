@@ -157,3 +157,8 @@
 .tutorial-chapter-list .menu-intro,.tutorial-chapter-list .menu-mode-action:nth-child(2){grid-column:1/-1;}
 #gameViewport .tutorial-chapter-list .menu-mode-action{width:100%;min-height:66px;padding:9px 12px;gap:4px;}
 .tutorial-chapter-list .menu-mode-action strong{font-size:clamp(12px,2vw,19px);}
+
+.tutorial-chapter-list .training-tabs,.tutorial-chapter-list .menu-intro + .menu-mode-action{grid-column:1/-1;}
+
+.tutorial-chapter-list .training-tabs{display:flex;gap:6px;align-items:center;}
+.training-tabs .library-tab{flex:1;min-height:38px;}
