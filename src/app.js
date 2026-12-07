@@ -14,7 +14,7 @@ import {executeCommand} from './commands.js';
 import {createBattle,loadBattleStats,advanceBattle,mountBattle} from './battle.js';
 import {makeCard,openCardDetail,closeCardDetail,bindCardHold,registerCardData} from './card-ui.js';
 import{SIZE,catalog,recipes,initialState,place,remove,step,beltLine,footprint,selectRecipe,buildingAt,beltAt,setWarehouseMode,useHand,setShippingGroups,warehouseStock,itemName,itemMods,inventoryCount,decodeItem}from './engine.js';
-console.info('[Factory Card Game] v4.8.0-alpha.1');
+console.info('[Factory Card Game] v4.8.0-alpha.2');
 let tutorial=null;
 const dispatchGame=(type,payload)=>{
  if(online.active)return online.command(type,payload);

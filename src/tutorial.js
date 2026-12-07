@@ -135,8 +135,8 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     if($('trainingDescription').textContent!==instruction)$('trainingDescription').textContent=instruction;
     const drag=check.startsWith('deployed:')||check==='flank:deployed'||check==='use:material';
     const target=check==='use:material'?{type:'ui',selector:'#combatCast'}:focus;
-    if(check.startsWith('recipe:')&&focus?.selector!==lastRecipeFocus){lastRecipeFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}
-    if(!check.startsWith('recipe:'))lastRecipeFocus='';
+    if((check.startsWith('recipe:')||check.startsWith('advanced:assembly:recipe:'))&&focus?.selector&&focus.selector!==lastRecipeFocus){lastRecipeFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}
+    if(!check.startsWith('recipe:')&&!check.startsWith('advanced:assembly:recipe:'))lastRecipeFocus='';
     const targetBoxes=focusBoxes(target).map(b=>check==='use:material'?{left:(b.left+b.right)/2-25,right:(b.left+b.right)/2+25,top:(b.top+b.bottom)/2-20,bottom:(b.top+b.bottom)/2+20}:b), sourceBoxes=focusBoxes(hand);
     const boxes=hand?(drag?[...sourceBoxes,...targetBoxes]:sourceBoxes):targetBoxes;
     const W=viewport.clientWidth,H=viewport.clientHeight;
