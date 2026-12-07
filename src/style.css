@@ -842,3 +842,11 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 .cell.diagnostic-located{outline:3px solid #ffe17d!important;outline-offset:-3px;z-index:8}
 @media(max-width:850px){.board-tools{gap:3px}.board-tools .factory-alert-button{font-size:10px!important;padding:3px 5px!important}.factory-alert-row{min-height:36px;padding:5px}.factory-alert-modal .factory-alert-list{max-height:36dvh}}
 @media(pointer:coarse) and (orientation:portrait) and (max-width:750px){.factory-alert-modal .factory-alert-list{max-height:36dvw}}
+#trainingGuideOptions{background:#173747;border:1px solid #547182;border-radius:6px;padding:4px;max-height:34vh;overflow:auto;font-size:11px}
+#trainingGuideOptions[hidden],#trainingPlan[hidden]{display:none!important}
+#trainingGuideOptions button{min-height:26px;margin:2px;padding:4px 7px;font-size:11px}
+#trainingPlan svg{display:block;max-height:125px;margin:auto}
+#board>.assembly-ghost-layer{position:absolute;inset:0;z-index:12;pointer-events:none!important;grid-column:auto!important;grid-row:auto!important}
+#board>.assembly-ghost-layer[hidden]{display:none!important}
+#board>.assembly-ghost-layer svg{pointer-events:none!important;display:block;overflow:visible}
+#trainingOverlay #trainingVisual{max-height:52px;overflow-y:auto;line-height:1.45}

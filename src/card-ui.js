@@ -7,6 +7,7 @@ let fullData=new Map();
 let unitStats=new Map();
 const marks={attack:'⚔',hp:'♥',reload:'↻'};
 let stack=[];
+export const getCardDetailPath=()=>stack.map(normalName);
 export async function registerCardData(){try{const response=await fetch('./data/card-details.json');if(response.ok){const rows=await response.json();fullData=new Map(rows.map(r=>[r['カード名'],r]));const statsResponse=await fetch('./data/unit-stats.json');if(statsResponse.ok)unitStats=new Map(Object.entries(await statsResponse.json()));}}catch(error){console.warn('Card catalog metadata unavailable:',error)}}
 export function cardKind(name){const r=byName.get(name);if(r?.cardType==='ユニット')return 'unit';if(r?.cardType==='補助')return /偵察|傍受|調査/.test(name)?'recon':'support';return 'material'}
 export function bindCardHold(element,action,{longPressOnly=false}={}){let timer=null,pressed=false,sx=0,sy=0,suppress=false;const clear=()=>{clearTimeout(timer);timer=null};element.addEventListener('pointerdown',e=>{if(e.button!==0)return;pressed=false;sx=e.clientX;sy=e.clientY;clear();timer=setTimeout(()=>{pressed=true;suppress=true;action();},520)});element.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)clear()});for(const ev of ['pointerup','pointercancel','pointerleave'])element.addEventListener(ev,clear);element.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;return}if(!longPressOnly){action();e.preventDefault()}},true);element.addEventListener('contextmenu',e=>{e.preventDefault();clear();action()})}

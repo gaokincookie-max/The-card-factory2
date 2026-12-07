@@ -12,9 +12,9 @@ import {openFacilityHelp} from './facility-guide.js';
 import {createOnlineAdapter} from './online-adapter.js';
 import {executeCommand} from './commands.js';
 import {createBattle,loadBattleStats,advanceBattle,mountBattle} from './battle.js';
-import {makeCard,openCardDetail,closeCardDetail,bindCardHold,registerCardData} from './card-ui.js';
+import {makeCard,openCardDetail,closeCardDetail,getCardDetailPath,bindCardHold,registerCardData} from './card-ui.js';
 import{SIZE,catalog,recipes,initialState,place,remove,step,beltLine,footprint,selectRecipe,buildingAt,beltAt,setWarehouseMode,useHand,setShippingGroups,warehouseStock,itemName,itemMods,inventoryCount,decodeItem}from './engine.js';
-console.info('[Factory Card Game] v4.8.0-alpha.2');
+console.info('[Factory Card Game] v4.8.0-alpha.2.1');
 let tutorial=null;
 const dispatchGame=(type,payload)=>{
  if(online.active)return online.command(type,payload);
@@ -269,7 +269,7 @@ function beginCpuSession(){
   hideModal(); drawDock(); draw(); battleUI.render(true); updateHud();
 }
 const mainMenu=mountMainMenu({openTutorial:chapter=>tutorial.begin(chapter),openOnline:()=>{factoryDiagnostics.reset();tutorial.exit();hideModal();closeCardDetail();online.show()},openBattle:()=>{beginCpuSession();if(!battlePreviewOpen)document.querySelector('#battleButton').click()},openFactory:()=>{if(battlePreviewOpen)document.querySelector('#battleButton').click()}});document.querySelector('#openMenuButton').onclick=()=>mainMenu.open();
-let battlePreviewOpen=false;document.querySelector('#battleButton').onclick=()=>{battlePreviewOpen=!battlePreviewOpen;document.querySelector('#battlePreview').hidden=!battlePreviewOpen;document.querySelector('.workarea').hidden=battlePreviewOpen;document.querySelector('#dock').hidden=battlePreviewOpen;document.querySelector('#battleButton').textContent=battlePreviewOpen?'▦ 工業画面へ戻る':'⚔ 戦闘画面';if(battlePreviewOpen){battleUI.render()}};tutorial=createTutorial({factory:state,battle,openChapterMenu:()=>mainMenu.openChapters(),getUIState:()=>({tool,kind:sel.value,pending,beltStart,rotation:state.rotation,facilityId:liveFacility?.building?.id}),resetUI:()=>{factoryDiagnostics.reset();tool='inspect';pending=null;selected=null;beltStart=null;beltHover=null;state.rotation=0;lastBeltTap={key:'',time:0};category='gather';hideModal();closeCardDetail();showFloating(null);syncBeltButton();},openFactory:()=>{if(battlePreviewOpen)document.querySelector('#battleButton').click()},openBattle:()=>{if(!battlePreviewOpen)document.querySelector('#battleButton').click()},draw,updateDock:drawDock});drawDock();placement();note('設備を選び、工場マップで配置先をタップしてください。');draw();requestAnimationFrame(frame);
+let battlePreviewOpen=false;document.querySelector('#battleButton').onclick=()=>{battlePreviewOpen=!battlePreviewOpen;document.querySelector('#battlePreview').hidden=!battlePreviewOpen;document.querySelector('.workarea').hidden=battlePreviewOpen;document.querySelector('#dock').hidden=battlePreviewOpen;document.querySelector('#battleButton').textContent=battlePreviewOpen?'▦ 工業画面へ戻る':'⚔ 戦闘画面';if(battlePreviewOpen){battleUI.render()}};tutorial=createTutorial({factory:state,battle,openChapterMenu:()=>mainMenu.openChapters(),getUIState:()=>({tool,kind:sel.value,pending,beltStart,rotation:state.rotation,facilityId:liveFacility?.building?.id,detailPath:getCardDetailPath()}),resetUI:()=>{factoryDiagnostics.reset();tool='inspect';pending=null;selected=null;beltStart=null;beltHover=null;state.rotation=0;lastBeltTap={key:'',time:0};category='gather';hideModal();closeCardDetail();showFloating(null);syncBeltButton();},openFactory:()=>{if(battlePreviewOpen)document.querySelector('#battleButton').click()},openBattle:()=>{if(!battlePreviewOpen)document.querySelector('#battleButton').click()},draw,updateDock:drawDock});drawDock();placement();note('設備を選び、工場マップで配置先をタップしてください。');draw();requestAnimationFrame(frame);
 
 
 registerCardData().catch(error=>console.warn('Card details unavailable',error));
