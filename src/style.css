@@ -843,15 +843,15 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 @media(max-width:850px){.board-tools{gap:3px}.board-tools .factory-alert-button{font-size:10px!important;padding:3px 5px!important}.factory-alert-row{min-height:36px;padding:5px}.factory-alert-modal .factory-alert-list{max-height:36dvh}}
 @media(pointer:coarse) and (orientation:portrait) and (max-width:750px){.factory-alert-modal .factory-alert-list{max-height:36dvw}}
 #trainingGuideOptions{background:#173747;border:1px solid #547182;border-radius:6px;padding:4px;max-height:34vh;overflow:auto;font-size:11px}
-#trainingGuideOptions[hidden],#trainingPlan[hidden]{display:none!important}
+#trainingGuideOptions[hidden]{display:none!important}
 #trainingGuideOptions button{min-height:26px;margin:2px;padding:4px 7px;font-size:11px}
-#trainingPlan svg{display:block;max-height:125px;margin:auto}
+
 #board>.assembly-ghost-layer{position:absolute;inset:0;z-index:12;pointer-events:none!important;grid-column:auto!important;grid-row:auto!important}
 #board>.assembly-ghost-layer[hidden]{display:none!important}
 #board>.assembly-ghost-layer svg{pointer-events:none!important;display:block;overflow:visible}
 #trainingOverlay #trainingVisual{max-height:52px;overflow-y:auto;line-height:1.45}
 /* alpha2.2: bounded task panel, independent guide toggles and explicit recipe detail. */
-.recipe-detail-button{font-size:10px;padding:3px 8px;min-height:25px;width:100%;white-space:nowrap}
+
 #trainingOverlay[data-assembly="1"]{max-height: min(70%, 290px);overflow-y:auto;overscroll-behavior:contain}
 #trainingTasks{max-height:112px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:3px}
 #trainingTasks[hidden],#trainingPanelMode[hidden],#trainingBlueprint[hidden]{display:none!important}
@@ -859,10 +859,20 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 .training-task button[aria-pressed="true"]{border-color:#e6c77b;background:#354b50}
 .training-task-sub{font-size:10px;padding:3px 7px;color:#bbd6de;line-height:1.5}
 #trainingOverlay[data-assembly="1"] #trainingGuideOptions{max-height:none;overflow:visible;padding:2px;display:flex;flex-wrap:wrap;gap:2px}
-#trainingOverlay[data-assembly="1"] #trainingPlan{width:100%}
+
 #trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingDescription,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingVisual,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingGuideOptions{display:none!important}
 #trainingOverlay[data-assembly="1"] #trainingPanelMode{font-size:10px;padding:3px 5px;white-space:nowrap}
 #gameViewport:has(#cardDetailOverlay:not([hidden])) #trainingOverlay[data-assembly="1"]{width:min(240px,29%);max-height:55%;}
 #trainingGuideOptions button[aria-pressed="true"]{border-color:#ffe19a;background:#3f493d;color:#ffe19a}
 #trainingOverlay[data-assembly="1"] .training-head{gap:4px;flex-wrap:wrap}
 #trainingOverlay[data-assembly="1"] .training-head #trainingCount{font-size:10px;min-width:0}
+
+/* A-02: a single bottom-edge disclosure, no duplicate blueprint preview. */
+#trainingOverlay[data-assembly="1"] #trainingPanelMode{display:block;width:100%;margin:5px 0 0;min-height:26px;font-size:11px;text-align:center;background:#244352;border:1px solid #628393;border-radius:5px;color:#eaf6ff}
+#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] .training-actions,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingFeedback{display:none!important}
+.training-task-recipe{font-size:10px;color:#bbd6de;font-weight:normal;display:block;flex:1}
+#trainingOverlay[data-assembly="1"] .training-task button{flex-wrap:wrap}
+
+#trainingOverlay[data-assembly="1"] #trainingPanelMode{position:sticky;bottom:0;z-index:2}
+#trainingMiniProgress{font-size:11px;color:#a9d9c6;white-space:nowrap}
+#trainingMiniProgress[hidden]{display:none!important}
