@@ -35,11 +35,11 @@ export function isConnectedBeltPath(factory, segment){
 
 export function createTutorial({factory,battle,openBattle,openFactory,draw,updateDock,getUIState=()=>({}),resetUI=()=>{},openChapterMenu=()=>byId('openMenuButton')?.click()}){
   let materialUsed=false;
-  let advanced=null, courseSession=null, guideLevel=0, blueprintOpen=false;
+  let advanced=null, courseSession=null, guideLevel=0, blueprintOpen=false, selectedGoal="", panelMode="normal", taskMarkup="";
   let individual=false, chapterDone=false, checkpoint=null;
   const copy=v=>JSON.parse(JSON.stringify(v));
   function saveCheckpoint(){const {factory:ignored,stats,...rest}=battle;checkpoint={factory:copy(factory),battle:copy(rest),index,flags:{materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned},view:inBattle()};}
-  function retry(){if(!checkpoint)return;courseSession=advanced?.session?.();guideLevel=0;blueprintOpen=false;resetUI();Object.assign(factory,copy(checkpoint.factory));Object.assign(battle,copy(checkpoint.battle));battle.factory=factory;({materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned}=checkpoint.flags);index=checkpoint.index;chapterDone=false;completed=false;selectedKind=selectedCategory=pendingKind="";lastCell=null;$("trainingMenuItems").hidden=true;$("trainingChapterResult").hidden=true;$("trainingHint").hidden=false;checkpoint.view?openBattle():openFactory();updateDock();draw();enter();}
+  function retry(){if(!checkpoint)return;courseSession=advanced?.session?.();guideLevel=0;blueprintOpen=false;selectedGoal="";panelMode="normal";taskMarkup="";resetUI();Object.assign(factory,copy(checkpoint.factory));Object.assign(battle,copy(checkpoint.battle));battle.factory=factory;({materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned}=checkpoint.flags);index=checkpoint.index;chapterDone=false;completed=false;selectedKind=selectedCategory=pendingKind="";lastCell=null;$("trainingMenuItems").hidden=true;$("trainingChapterResult").hidden=true;$("trainingHint").hidden=false;checkpoint.view?openBattle():openFactory();updateDock();draw();enter();}
   let active=false,completed=false,index=0,outcomeReady=false,enteredAt=0,startShipment=0,handBefore=0,moneyBefore=0;
   let selectedKind='',pendingKind='',selectedCategory='',lastCell=null,seenDetail=false;
   let hasFrozenAtFive=false, released=false, lastTargetKey='',hintLevel=0;
@@ -52,10 +52,10 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   overlay.id='trainingOverlay';overlay.hidden=true;
   overlay.innerHTML=`
    <div class="training-head" id="trainingHandle"><strong id="trainingTitle">▦ 新・工場演習</strong>
-    <span id="trainingCount"></span><button id="trainingMenu" type="button" aria-label="演習メニュー">⋯</button></div>
+    <span id="trainingCount"></span><button id="trainingPanelMode" hidden type="button" aria-label="表示切替">縮小</button><button id="trainingMenu" type="button" aria-label="演習メニュー">⋯</button></div>
    <div id="trainingMenuItems" hidden><button id="trainingRestart" type="button">この章をやり直す</button><button id="trainingExit" type="button">演習を中断</button></div>
    <div id="trainingChapterResult" hidden><button id="trainingContinue" type="button">次の章へ</button><button id="trainingRetryChapter" type="button">もう一度</button><button id="trainingChoose" type="button">チャプター選択</button></div><p id="trainingDescription"></p><p id="trainingVisual" class="training-new-subtitle"></p>
-   <div id="trainingHelp" hidden aria-live="polite"></div><div id="trainingGuideOptions" hidden><button id="trainingGuideMode" type="button">ガイドなし</button><button id="trainingBlueprint" type="button">完成図</button><div id="trainingPlan" hidden></div></div>
+   <div id="trainingTasks" hidden></div><div id="trainingHelp" hidden aria-live="polite"></div><div id="trainingGuideOptions" hidden><button id="trainingGuideMode" type="button">ガイドなし</button><button id="trainingBlueprint" type="button">完成図</button><div id="trainingPlan" hidden></div></div>
    <p id="trainingFeedback" hidden role="status"></p>
    <div class="training-actions"><button id="trainingHint" type="button">ヒントを見る</button>
      <button id="trainingNext" type="button">次へ ›</button></div>`;
@@ -66,6 +66,10 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   viewport.insertBefore(spotlight,overlay);
   const $=id=>overlay.querySelector('#'+id);
   const courseUI=()=>({...getUIState(),inBattle:inBattle()});
+  const optionalPhase=()=>advanced?.tasks&&["research","primary","secondary","shipment"].includes(step()?.check?.split(":")[2]);
+  const buildPhase=()=>optionalPhase()&&step()?.check?.split(":")[2]!=="research";
+  function updateTaskPanel(){const root=$("trainingTasks");const tasks=advanced?.tasks?.(step(),factory,courseSession)||[];root.hidden=!tasks.length||panelMode==="mini";if(!tasks.length)return;const current=tasks.find(t=>t.name===selectedGoal);if(!current)selectedGoal=tasks.find(t=>!t.done)?.name||tasks[0].name;const markup=tasks.map((t,i)=>`<div class="training-task"><button type="button" data-training-goal="${i}" aria-pressed="${t.name===selectedGoal}">${t.done?"✓":"○"} ${t.name} <small>${t.children.filter(c=>c.done).length}/${t.children.length}</small></button>${panelMode==="full"&&t.name===selectedGoal?`<div class="training-task-sub">${t.children.map(c=>`<div>${c.done?"✓":"○"} ${c.label}</div>`).join("")}</div>`:""}</div>`).join("");if(taskMarkup!==markup){root.innerHTML=markup;taskMarkup=markup;} }
+  $("trainingTasks").addEventListener("click",e=>{const btn=e.target.closest?.("[data-training-goal]");if(!btn)return;const task=advanced?.tasks?.(step(),factory,courseSession)?.[Number(btn.dataset.trainingGoal)];if(task){selectedGoal=task.name;panelMode="full";overlay.dataset.panelMode=panelMode;updateTaskPanel();drawSpotlight();}});
   const steps=()=>advanced?advanced.steps:INTRO_STEPS;
   const step=()=>steps()[index];
   const allBelts=[...FIRST_BELTS,...WAREHOUSE_BELTS,...HEAVY_BELTS];
@@ -137,8 +141,8 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     let focus=currentFocus(), hand=handFocus();const check=step()?.check||'';
     let instruction=instructionFor(step(),focus?.selector==='.recipe-confirm');
     let fallback=false;
-    const guidance=advanced?.guidance?.({step:step(),ui:courseUI(),inBattle:inBattle(),modalVisible:isModalVisible(),factory,level:guideLevel,session:courseSession});
-    if(guidance){focus=guidance.focus;instruction=guidance.instruction;}
+    const guidance=advanced?.guidance?.({step:step(),ui:courseUI(),inBattle:inBattle(),modalVisible:isModalVisible(),factory,level:advanced?.tasks&&!optionalPhase()?2:guideLevel,session:courseSession,selectedGoal});
+    if(guidance){focus=check==='advanced:assembly:combatdetail'?currentFocus():guidance.focus;instruction=guidance.instruction;if(focus?.selector?.startsWith('#cardDetailPanel'))hand=null;}
     const selector=focus?.selector||'';const dock=byId('dock');const needsDock=/^\.tab|^#buildingCards|^#belts$/.test(selector);
     if(needsDock&&dock?.classList?.contains('dock-collapsed')){focus={type:'ui',selector:'#dockToggle'};hand=null;instruction='建築メニューを開くボタンをタップしてください。';fallback=true;}
     else if(needsDock&&dockCategory(selector)&&!visible(document.querySelector(selector))){focus={type:'ui',selector:`.tab[data-category="${dockCategory(selector)}"]`};instruction='光っている建築タブをタップしてください。';fallback=true;}
@@ -147,11 +151,12 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     if(!fallback&&check==='warehouse:type'&&visible(document.querySelector('.warehouse-mode-select .game-picker-options:not([hidden])'))){focus={type:'ui',selector:'.warehouse-mode-select [data-value="type"]'};}
     if(!fallback&&check==='warehouse:unit'&&visible(document.querySelector('.warehouse-type-select .game-picker-options:not([hidden])'))){focus={type:'ui',selector:'.warehouse-type-select [data-value="unit"]'};}
 
+    if(advanced?.tasks&&optionalPhase()&&guideLevel){const tasks=advanced.tasks(step(),factory,courseSession);if(tasks.find(t=>t.name===selectedGoal)?.done){focus=null;instruction=selectedGoal+'は達成済みです。次の目標を選んでください。';}}
     if($('trainingDescription').textContent!==instruction)$('trainingDescription').textContent=instruction;
-    const drag=check==='advanced:assembly:deploy'||check.startsWith('deployed:')||check==='flank:deployed'||check==='use:material';
+    const drag=(check==='advanced:assembly:deploy'&&!isDetailVisible())||check.startsWith('deployed:')||check==='flank:deployed'||check==='use:material';
     const target=check==='use:material'?{type:'ui',selector:'#combatCast'}:focus;
-    if((check.startsWith('recipe:')||check.startsWith('advanced:assembly:recipe:'))&&focus?.selector&&focus.selector!==lastRecipeFocus){lastRecipeFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}
-    if(!check.startsWith('recipe:')&&!check.startsWith('advanced:assembly:recipe:'))lastRecipeFocus='';
+    if((check.startsWith('recipe:')||check.startsWith('advanced:assembly:recipe')||check==='advanced:assembly:detail:自走砲')&&focus?.selector&&focus.selector!==lastRecipeFocus){lastRecipeFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}
+    if(!check.startsWith('recipe:')&&!check.startsWith('advanced:assembly:recipe')&&check!=='advanced:assembly:detail:自走砲')lastRecipeFocus='';
     const targetBoxes=focusBoxes(target).map(b=>check==='use:material'?{left:(b.left+b.right)/2-25,right:(b.left+b.right)/2+25,top:(b.top+b.bottom)/2-20,bottom:(b.top+b.bottom)/2+20}:b), sourceBoxes=focusBoxes(hand);
     const boxes=hand?(drag?[...sourceBoxes,...targetBoxes]:sourceBoxes):targetBoxes;
     const W=viewport.clientWidth,H=viewport.clientHeight;
@@ -276,8 +281,10 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     outcomeReady=false;hintLevel=0;enteredAt=Date.now();clearNotification();
     const s=step();if(!s)return;
     if(advanced?.enter){combatHold=advanced.enter(s,battle);if(!combatHold){released=true;hasFrozenAtFive=false;}}
-    $('trainingGuideOptions').hidden=true;$('trainingPlan').hidden=true;blueprintOpen=false;ghostLayer.hidden=true;
-    $('trainingGuideMode').textContent=['ガイド切替：なし','ガイド切替：ヒント','ガイド切替：詳細'][guideLevel];
+    if(!optionalPhase()){guideLevel=0;blueprintOpen=false;}if(!buildPhase())blueprintOpen=false;
+    $('trainingGuideOptions').hidden=!optionalPhase();$('trainingBlueprint').hidden=!buildPhase();$('trainingPlan').hidden=!blueprintOpen;ghostLayer.hidden=true;
+    $('trainingGuideMode').textContent='操作ガイド '+(guideLevel?'ON':'OFF');$('trainingBlueprint').textContent='完成図 '+(blueprintOpen?'ON':'OFF');$('trainingGuideMode').setAttribute?.('aria-pressed',String(!!guideLevel));$('trainingBlueprint').setAttribute?.('aria-pressed',String(blueprintOpen));
+    $('trainingPanelMode').hidden=!optionalPhase();$('trainingPanelMode').textContent='詳細';panelMode='normal';overlay.dataset.panelMode=panelMode;overlay.dataset.assembly=advanced?.tasks?'1':'';selectedGoal='';taskMarkup='';updateTaskPanel();
     overlay.dataset.dragged='';
     $('trainingDescription').textContent=s.text;
     $('trainingCount').textContent=advanced?`応用 ${advanced.id} · ${s.id}（${index+1}/${steps().length}）`:`第${s.chapter}章 · ${s.id}（${index+1}/${INTRO_STEPS.length}）`;
@@ -303,8 +310,8 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     if(s.id==='08-01')startFinalExercise(battle);
     if(s.id==='05-10')enemyFirstHP ??= battle.units[1]?.[2]?.[0]?.hp ?? null;
     const help=$('trainingHelp');help.hidden=true;help.textContent='';
-    $('trainingHint').textContent=advanced?.session?(guideLevel?'ガイド有効':'ヒント'):'ヒントを見る';
-    if(advanced?.session)$('trainingVisual').textContent=advanced.progress?.(s,courseSession)||'目標達成を確認して進みましょう。';
+    $('trainingHint').hidden=!!advanced?.tasks;$('trainingHint').textContent='ヒントを見る';
+    if(advanced?.session)$('trainingVisual').textContent=optionalPhase()?'目標を選択して作業できます。':'目標達成を確認して進みましょう。';
     render();
   }
   function render(){
@@ -318,7 +325,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   }
   function advance(){
     const chapter=step().chapter;
-    if(advanced){if(index===steps().length-1){recordAdvanced(advanced.id);chapterDone=true;spotlight.hidden=true;$("trainingDescription").textContent=`${advanced.id} クリア！ ${advanced.title}`;$("trainingVisual").textContent=advanced.completion;$("trainingNext").hidden=true;$("trainingHint").hidden=true;$("trainingChapterResult").hidden=false;$("trainingContinue").hidden=true;$("trainingGuideOptions").hidden=true;ghostLayer.hidden=true;return;}index++;enter();return;}
+    if(advanced){if(index===steps().length-1){recordAdvanced(advanced.id);chapterDone=true;spotlight.hidden=true;$("trainingDescription").textContent=`${advanced.id} クリア！ ${advanced.title}`;$("trainingVisual").textContent=advanced.completion;$("trainingNext").hidden=true;$("trainingHint").hidden=true;$("trainingChapterResult").hidden=false;$("trainingContinue").hidden=true;$("trainingGuideOptions").hidden=true;$("trainingTasks").hidden=true;$("trainingPanelMode").hidden=true;ghostLayer.hidden=true;return;}index++;enter();return;}
     if(index===CHAPTERS[chapter-1].end){recordChapter(chapter,!individual&&chapter===8);if(individual){chapterDone=true;spotlight.hidden=true;$("trainingDescription").textContent=`第${chapter}章 クリア！ ${CHAPTERS[chapter-1].title}`;$("trainingVisual").textContent=CHAPTERS[chapter-1].description;$("trainingNext").hidden=true;$("trainingHint").hidden=true;$("trainingChapterResult").hidden=false;$("trainingContinue").hidden=chapter===8;return;}}
     if(index>=INTRO_STEPS.length-1){finish();return;}
     const leaving=step()?.id;
@@ -336,7 +343,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     byId('openMenuButton')?.click();
   }
   function begin(chapter=0){
-    advanced=getAdvancedCourse(chapter);courseSession=advanced?.session?.();guideLevel=0;blueprintOpen=false;
+    advanced=getAdvancedCourse(chapter);courseSession=advanced?.session?.();guideLevel=0;blueprintOpen=false;selectedGoal="";panelMode="normal";taskMarkup="";
     if(!advanced&&(!Number.isInteger(chapter)||chapter<0||chapter>8))throw new Error("Invalid chapter");
     individual=chapter!==0;chapterDone=false;$("trainingChapterResult").hidden=true;
     resetUI();$('trainingMenuItems').hidden=true;
@@ -385,10 +392,11 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     }
   },true);
   $('trainingNext').onclick=()=>{if(chapterDone)return;if(step().kind==='next'||(outcomeReady&&stepReady()))advance();else if(outcomeReady){outcomeReady=false;render();notify('条件が変わりました。もう一度確認してください。');}};
-  $('trainingGuideMode').onclick=()=>{guideLevel=(guideLevel+1)%3;$('trainingGuideMode').textContent=['ガイド切替：なし','ガイド切替：ヒント','ガイド切替：詳細'][guideLevel];$('trainingHint').textContent=guideLevel?'ガイド有効':'ヒント';drawSpotlight();};
-  $('trainingBlueprint').onclick=()=>{blueprintOpen=!blueprintOpen;const p=$('trainingPlan');p.hidden=!blueprintOpen;if(blueprintOpen)p.innerHTML=advanced?.blueprint?.()||'';drawGhosts();};
+  $('trainingGuideMode').onclick=()=>{if(!optionalPhase())return;guideLevel=guideLevel?0:2;$('trainingGuideMode').textContent='操作ガイド '+(guideLevel?'ON':'OFF');$('trainingGuideMode').setAttribute?.('aria-pressed',String(!!guideLevel));drawSpotlight();};
+  $('trainingPanelMode').onclick=()=>{panelMode=panelMode==='normal'?'full':panelMode==='full'?'mini':'normal';overlay.dataset.panelMode=panelMode;$('trainingPanelMode').textContent=panelMode==='mini'?'展開':panelMode==='full'?'縮小':'詳細';updateTaskPanel();drawSpotlight();};
+  $('trainingBlueprint').onclick=()=>{if(!buildPhase())return;blueprintOpen=!blueprintOpen;$('trainingBlueprint').textContent='完成図 '+(blueprintOpen?'ON':'OFF');$('trainingBlueprint').setAttribute?.('aria-pressed',String(blueprintOpen));const p=$('trainingPlan');p.hidden=!blueprintOpen;if(blueprintOpen)p.innerHTML=advanced?.blueprint?.()||'';drawGhosts();};
   $('trainingHint').onclick=()=>{
-    if(advanced?.session){$('trainingGuideOptions').hidden=!$('trainingGuideOptions').hidden;return;}
+    if(advanced?.tasks)return;
     const s=step(),list=hintsFor(s);
     hintLevel=(hintLevel+1)%(list.length+1);
     $('trainingHelp').hidden=hintLevel===0;
@@ -405,7 +413,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   let lastSpotlight=0;
   function onPulse(){
     if(!active||completed||chapterDone)return;
-    if(advanced?.pulse){advanced.pulse(factory,battle,courseUI(),courseSession);const progress=advanced.progress?.(step(),courseSession);if(progress&&$('trainingVisual').textContent!==progress)$('trainingVisual').textContent=progress;}
+    if(advanced?.pulse){advanced.pulse(factory,battle,courseUI(),courseSession);if(advanced.tasks)updateTaskPanel();else{const progress=advanced.progress?.(step(),courseSession);if(progress&&$('trainingVisual').textContent!==progress)$('trainingVisual').textContent=progress;}}
     // Normal preparation clock counts down in the background, but never below 5s.
     if(!released && battle.time>=(battle.ready-PREPARATION_HOLD_SECONDS)){battle.time=(battle.ready-PREPARATION_HOLD_SECONDS);hasFrozenAtFive=true;}
     if(step()?.id==='03-14')ensureEnemy();
@@ -442,5 +450,5 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   function afterCommand(type,name,result){if(active&&step()?.check==='use:material'&&type==='PLAY_CARD'&&name==='資材調達'&&result.ok)materialUsed=true;}
   function battleFrozen(){return active&&(chapterDone||completed||combatHold||(hasFrozenAtFive&&!released));}
   window.addEventListener('resize',()=>{if(active)drawSpotlight()});
-  return {begin,exit,onPulse,isChapterDone:()=>chapterDone,battleFrozen,beforeCommand,afterCommand,onCombatEffect,isActive:()=>active};
+  return {begin,exit,onPulse,isChapterDone:()=>chapterDone,battleFrozen,beforeCommand,afterCommand,onCombatEffect,isActive:()=>active,isAssembly:()=>active&&advanced?.id==='A-02'};
 }

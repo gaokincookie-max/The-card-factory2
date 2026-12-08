@@ -850,3 +850,19 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 #board>.assembly-ghost-layer[hidden]{display:none!important}
 #board>.assembly-ghost-layer svg{pointer-events:none!important;display:block;overflow:visible}
 #trainingOverlay #trainingVisual{max-height:52px;overflow-y:auto;line-height:1.45}
+/* alpha2.2: bounded task panel, independent guide toggles and explicit recipe detail. */
+.recipe-detail-button{font-size:10px;padding:3px 8px;min-height:25px;width:100%;white-space:nowrap}
+#trainingOverlay[data-assembly="1"]{max-height: min(70%, 290px);overflow-y:auto;overscroll-behavior:contain}
+#trainingTasks{max-height:112px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:3px}
+#trainingTasks[hidden],#trainingPanelMode[hidden],#trainingBlueprint[hidden]{display:none!important}
+.training-task button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:11px;padding:4px 6px;min-height:26px}
+.training-task button[aria-pressed="true"]{border-color:#e6c77b;background:#354b50}
+.training-task-sub{font-size:10px;padding:3px 7px;color:#bbd6de;line-height:1.5}
+#trainingOverlay[data-assembly="1"] #trainingGuideOptions{max-height:none;overflow:visible;padding:2px;display:flex;flex-wrap:wrap;gap:2px}
+#trainingOverlay[data-assembly="1"] #trainingPlan{width:100%}
+#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingDescription,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingVisual,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingGuideOptions{display:none!important}
+#trainingOverlay[data-assembly="1"] #trainingPanelMode{font-size:10px;padding:3px 5px;white-space:nowrap}
+#gameViewport:has(#cardDetailOverlay:not([hidden])) #trainingOverlay[data-assembly="1"]{width:min(240px,29%);max-height:55%;}
+#trainingGuideOptions button[aria-pressed="true"]{border-color:#ffe19a;background:#3f493d;color:#ffe19a}
+#trainingOverlay[data-assembly="1"] .training-head{gap:4px;flex-wrap:wrap}
+#trainingOverlay[data-assembly="1"] .training-head #trainingCount{font-size:10px;min-width:0}
