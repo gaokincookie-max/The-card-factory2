@@ -868,11 +868,13 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 #trainingOverlay[data-assembly="1"] .training-head #trainingCount{font-size:10px;min-width:0}
 
 /* A-02: a single bottom-edge disclosure, no duplicate blueprint preview. */
-#trainingOverlay[data-assembly="1"] #trainingPanelMode{display:block;width:100%;margin:5px 0 0;min-height:26px;font-size:11px;text-align:center;background:#244352;border:1px solid #628393;border-radius:5px;color:#eaf6ff}
+#trainingOverlay[data-assembly="1"] #trainingPanelMode{display:grid;place-items:center;width:32px;height:28px;min-height:28px;margin:3px 0 0 auto;padding:0;font-size:21px;line-height:1;background:#244352;border:1px solid #628393;border-radius:5px;color:#eaf6ff;touch-action:manipulation}
 #trainingOverlay[data-assembly="1"][data-panel-mode="mini"] .training-actions,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingFeedback{display:none!important}
 .training-task-recipe{font-size:10px;color:#bbd6de;font-weight:normal;display:block;flex:1}
 #trainingOverlay[data-assembly="1"] .training-task button{flex-wrap:wrap}
 
 #trainingOverlay[data-assembly="1"] #trainingPanelMode{position:sticky;bottom:0;z-index:2}
+#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingPanelMode{margin-top:0}
+@media(pointer:coarse){#trainingOverlay[data-assembly="1"] #trainingPanelMode{width:36px;height:32px;min-height:32px}}
 #trainingMiniProgress{font-size:11px;color:#a9d9c6;white-space:nowrap}
 #trainingMiniProgress[hidden]{display:none!important}

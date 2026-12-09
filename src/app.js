@@ -14,7 +14,7 @@ import {executeCommand} from './commands.js';
 import {createBattle,loadBattleStats,advanceBattle,mountBattle} from './battle.js';
 import {makeCard,openCardDetail,closeCardDetail,getCardDetailPath,bindCardHold,registerCardData} from './card-ui.js';
 import{SIZE,catalog,recipes,initialState,place,remove,step,beltLine,footprint,selectRecipe,buildingAt,beltAt,setWarehouseMode,useHand,setShippingGroups,warehouseStock,itemName,itemMods,inventoryCount,decodeItem}from './engine.js';
-console.info('[Factory Card Game] v4.8.0-alpha.2.3');
+console.info('[Factory Card Game] v4.8.0-alpha.3.1');
 let tutorial=null;
 const dispatchGame=(type,payload)=>{
  if(online.active)return online.command(type,payload);
@@ -22,7 +22,7 @@ const dispatchGame=(type,payload)=>{
  if(error)return {ok:false,error,message:error};
  const name=itemName(state.hand[payload?.slot]);
  const result=executeCommand({factory:state,battle},{type,payload});
- tutorial?.afterCommand(type,name,result);
+ tutorial?.afterCommand(type,name,result,payload);
  return result;
 };
 const commandError=(type,payload)=>{const response=dispatchGame(type,payload);return response.ok?null:(response.error||'操作に失敗しました')};
@@ -108,7 +108,7 @@ function warehouseInputs(root,b){
   const filterArea=elem('div','warehouse-filter-area');options.append(filterArea);
   const stockArea=elem('div','warehouse-stock-list');options.append(stockArea);
   const apply=(mode,filter='')=>{
-    if(commandError('SET_WAREHOUSE',{buildingId:b.id,mode,filter}))return false;
+    if(commandError('SET_WAREHOUSE',{buildingId:b.id,mode,filter})){select.value=b.warehouseMode;renderFilter();return false;}
     current.textContent=format();return true;
   };
   function renderStock(){
@@ -121,7 +121,7 @@ function warehouseInputs(root,b){
     for(const entry of stock){
       const item=entry.item;
       const row=elem('button','warehouse-stock-item','');
-      row.type='button';
+      row.type='button';row.dataset.warehouseName=item.name;
       const mods=item.mods?.length?`［強化：${item.mods.join(' / ')}］`:'［無強化］';
       row.append(elem('span','',`${item.name} ${mods}`),elem('b','',`×${entry.count}`));
       if(b.warehouseMode==='name'&&b.warehouseFilter===item.name)row.classList.add('selected');
@@ -175,7 +175,7 @@ function warehouseInputs(root,b){
   return renderStock;
 }
 const edges=[[0,1],[1,3],[2,3],[0,2]];function groupsFromEdges(enabled){const parent=[0,1,2,3];function find(x){while(parent[x]!==x)x=parent[x];return x}for(let i=0;i<4;i++)if(enabled[i]){const [a,b]=edges[i];parent[find(b)]=find(a)}const m=new Map();for(let i=0;i<4;i++){const k=find(i);if(!m.has(k))m.set(k,[]);m.get(k).push(i)}return [...m.values()]}
-function openShipping(){const root=modalBase('出荷区画の設定');root.classList.add('shipping-modal');const scroll=elem('div','shipping-content-scroll');root.append(scroll);scroll.append(elem('p','muted','境界線をタップして、隣接マスをつなぐ／分ける。各マスは手札2枠に対応します。'));const enabled=edges.map(([a,b])=>state.shippingGroups.some(g=>g.includes(a)&&g.includes(b)));const editor=elem('div','shipping-editor');scroll.append(editor);function render(){editor.replaceChildren();const groups=groupsFromEdges(enabled);const colors=['#1c686a','#5a5791','#866443','#54734d'];for(let i=0;i<4;i++){const g=groups.findIndex(z=>z.includes(i));const tile=elem('div','ship-tile',`区画 ${g+1}`);tile.style.background=colors[g];tile.append(elem('small','',`手札 ${[[1,2],[3,4],[7,8],[5,6]][i].join('・')}`));tile.style.gridColumn=i%2===0?'1':'3';tile.style.gridRow=Math.floor(i/2)*2+1;editor.append(tile)}for(let i=0;i<4;i++){const btn=elem('button','boundary'+(enabled[i]?' joined':' separated'),enabled[i]?'つなぐ':'区切る');const pos=[['2','1'],['3','2'],['2','3'],['1','2']][i];btn.style.gridColumn=pos[0];btn.style.gridRow=pos[1];btn.onclick=()=>{enabled[i]=!enabled[i];render()};editor.append(btn)}const old=scroll.querySelector('.shipping-summary');if(old)old.remove();scroll.append(elem('p','shipping-summary',`区画数：${groups.length} ／ 容量：${groups.map(g=>g.length*2+'枚').join('・')}`))}render();const actions=elem('div','modal-actions');const cancel=elem('button','','キャンセル');cancel.onclick=hideModal;const save=elem('button','primary','この区画で決定');save.onclick=()=>{const err=commandError('SET_SHIPPING_GROUPS',{groups:groupsFromEdges(enabled)});if(err)note(err);else{hideModal();note('出荷区画を更新しました')}};actions.append(cancel,save);root.append(actions)}
+function openShipping(){const root=modalBase('出荷区画の設定');root.classList.add('shipping-modal');const scroll=elem('div','shipping-content-scroll');root.append(scroll);scroll.append(elem('p','muted','境界線をタップして、隣接マスをつなぐ／分ける。各マスは手札2枠に対応します。'));const enabled=edges.map(([a,b])=>state.shippingGroups.some(g=>g.includes(a)&&g.includes(b)));const editor=elem('div','shipping-editor');scroll.append(editor);function render(){editor.replaceChildren();const groups=groupsFromEdges(enabled);const colors=['#1c686a','#5a5791','#866443','#54734d'];for(let i=0;i<4;i++){const g=groups.findIndex(z=>z.includes(i));const tile=elem('div','ship-tile',`区画 ${g+1}`);tile.style.background=colors[g];tile.append(elem('small','',`手札 ${[[1,2],[3,4],[7,8],[5,6]][i].join('・')}`));tile.style.gridColumn=i%2===0?'1':'3';tile.style.gridRow=Math.floor(i/2)*2+1;editor.append(tile)}for(let i=0;i<4;i++){const btn=elem('button','boundary'+(enabled[i]?' joined':' separated'),enabled[i]?'つなぐ':'区切る');const pos=[['2','1'],['3','2'],['2','3'],['1','2']][i];btn.dataset.shippingEdge=i;btn.style.gridColumn=pos[0];btn.style.gridRow=pos[1];btn.onclick=()=>{enabled[i]=!enabled[i];render()};editor.append(btn)}const old=scroll.querySelector('.shipping-summary');if(old)old.remove();scroll.append(elem('p','shipping-summary',`区画数：${groups.length} ／ 容量：${groups.map(g=>g.length*2+'枚').join('・')}`))}render();const actions=elem('div','modal-actions');const cancel=elem('button','','キャンセル');cancel.onclick=hideModal;const save=elem('button','primary','この区画で決定');save.onclick=()=>{const err=commandError('SET_SHIPPING_GROUPS',{groups:groupsFromEdges(enabled)});if(err)note(err);else{hideModal();note('出荷区画を更新しました')}};actions.append(cancel,save);root.append(actions)}
 function addDirectionOverlay(kind,x,y,rotation,preview){
  if(!catalog[kind])return;
  const [w,h]=footprint(kind,rotation);if(x<0||y<0||x+w>SIZE||y+h>SIZE)return;
@@ -268,7 +268,7 @@ function beginCpuSession(){
   hideModal(); drawDock(); draw(); battleUI.render(true); updateHud();
 }
 const mainMenu=mountMainMenu({openTutorial:chapter=>tutorial.begin(chapter),openOnline:()=>{factoryDiagnostics.reset();tutorial.exit();hideModal();closeCardDetail();online.show()},openBattle:()=>{beginCpuSession();if(!battlePreviewOpen)document.querySelector('#battleButton').click()},openFactory:()=>{if(battlePreviewOpen)document.querySelector('#battleButton').click()}});document.querySelector('#openMenuButton').onclick=()=>mainMenu.open();
-let battlePreviewOpen=false;document.querySelector('#battleButton').onclick=()=>{battlePreviewOpen=!battlePreviewOpen;document.querySelector('#battlePreview').hidden=!battlePreviewOpen;document.querySelector('.workarea').hidden=battlePreviewOpen;document.querySelector('#dock').hidden=battlePreviewOpen;document.querySelector('#battleButton').textContent=battlePreviewOpen?'▦ 工業画面へ戻る':'⚔ 戦闘画面';if(battlePreviewOpen){battleUI.render()}};tutorial=createTutorial({factory:state,battle,openChapterMenu:()=>mainMenu.openChapters(),getUIState:()=>({tool,kind:sel.value,pending,beltStart,rotation:state.rotation,facilityId:liveFacility?.building?.id,detailPath:getCardDetailPath()}),resetUI:()=>{factoryDiagnostics.reset();tool='inspect';pending=null;selected=null;beltStart=null;beltHover=null;state.rotation=0;lastBeltTap={key:'',time:0};category='gather';hideModal();closeCardDetail();showFloating(null);syncBeltButton();},openFactory:()=>{if(battlePreviewOpen)document.querySelector('#battleButton').click()},openBattle:()=>{if(!battlePreviewOpen)document.querySelector('#battleButton').click()},draw,updateDock:drawDock});drawDock();placement();note('設備を選び、工場マップで配置先をタップしてください。');draw();requestAnimationFrame(frame);
+let battlePreviewOpen=false;document.querySelector('#battleButton').onclick=()=>{battlePreviewOpen=!battlePreviewOpen;document.querySelector('#battlePreview').hidden=!battlePreviewOpen;document.querySelector('.workarea').hidden=battlePreviewOpen;document.querySelector('#dock').hidden=battlePreviewOpen;document.querySelector('#battleButton').textContent=battlePreviewOpen?'▦ 工業画面へ戻る':'⚔ 戦闘画面';if(battlePreviewOpen){battleUI.render()}};tutorial=createTutorial({factory:state,battle,openChapterMenu:()=>mainMenu.openChapters(),getUIState:()=>({tool,kind:sel.value,pending,beltStart,rotation:state.rotation,facilityId:liveFacility?.building?.id,detailPath:getCardDetailPath(),shippingOpen:!overlay.hidden&&modal.classList.contains("shipping-modal"),shippingDraft:!overlay.hidden&&modal.classList.contains("shipping-modal")&&[1,3].every(i=>modal.querySelector(`[data-shipping-edge="${i}"]`)?.classList.contains("separated"))&&[0,2].every(i=>modal.querySelector(`[data-shipping-edge="${i}"]`)?.classList.contains("joined")),shippingEdges:Array.from(modal.querySelectorAll("[data-shipping-edge]")).map(e=>e.classList.contains("joined")),supportPending:battleUI.hasPendingSupport() }),resetUI:()=>{battleUI.clearPendingSupport();factoryDiagnostics.reset();tool='inspect';pending=null;selected=null;beltStart=null;beltHover=null;state.rotation=0;lastBeltTap={key:'',time:0};category='gather';hideModal();closeCardDetail();showFloating(null);syncBeltButton();},openFactory:()=>{if(battlePreviewOpen)document.querySelector('#battleButton').click()},openBattle:()=>{if(!battlePreviewOpen)document.querySelector('#battleButton').click()},draw,updateDock:drawDock});drawDock();placement();note('設備を選び、工場マップで配置先をタップしてください。');draw();requestAnimationFrame(frame);
 
 
 registerCardData().catch(error=>console.warn('Card details unavailable',error));
