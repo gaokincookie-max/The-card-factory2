@@ -25,7 +25,7 @@ export const WAREHOUSE_STEPS=[
  a(13,'倉庫を開き、出荷方式を「種類で指定」、種類を「補助」に変更してください。',null,'act','support'),
  a(14,'応急処置だけが倉庫から搬出されることを確認しましょう。設定前にベルトへ出たカードは対象外です。',wh,'observe','aidout'),
  a(15,'種類指定でユニットを選ぶと軽装歩兵も重装歩兵も対象になります。特定の名前だけ選ぶにはカード名指定を使います。',ui('.warehouse-settings')),
- a(16,'倉庫の在庫一覧にある重装歩兵をタップしてください。カード名指定になります。',null,'act','heavy'),
+ a(16,'出荷方式を「カード名で指定」に変更し、「カードを選択」を押してから左側の重装歩兵をタップしてください。',null,'act','heavy'),
  a(17,'重装歩兵だけが搬出されることを確認しましょう。強化の有無にかかわらず同名カードが対象です。',wh,'observe','heavyout'),
  a(18,'もう一度「出荷停止」にして、必要になるまで在庫を保管しましょう。',null,'act','pause'),
  a(19,'「前の条件で出荷再開」を押してください。重装歩兵の指定に戻ります。',null,'act','resume'),
@@ -102,6 +102,7 @@ export function warehouseGuidance({step:st,ui:state,factory:f,battle:b,level,ses
  const battleScreen=()=>state.detailVisible?g(ui('#cardDetailPanel .card-detail-actions button:last-child'),'カード詳細を閉じてください。'):modalVisible?close():g(ui('#battleButton'),'戦闘画面へ移動してください。');
  const open=()=>state.detailVisible?g(ui('#cardDetailPanel .card-detail-actions button:last-child'),'カード詳細を閉じてください。'):state.inBattle?factoryScreen():state.facilityId===w?.id?null:modalVisible?close():state.tool==='belt'?g(ui('#belts'),'ベルト敷設を終了してください。'):state.tool==='build'&&state.pending?g(ui('#floatingActions button:last-child'),'仮配置を解除してください。'):g(wh,'倉庫をタップして詳細を開いてください。');
  const picker=(cls,value,text)=>g(ui(globalThis.document?.querySelector?.(`${cls} .game-picker-options:not([hidden])`)?`${cls} [data-value="${value}"]`:cls),text);
+ const chooseHeavy=()=>!state.warehouseNameDraft&&w.warehouseMode!=='name'?picker('.warehouse-mode-select','name','出荷方式を「カード名で指定」にしてください。'):!state.warehouseSelecting?g(ui('.warehouse-name-pick'),'「カードを選択」を押してください。'):g(ui('.warehouse-stock-item[data-warehouse-name="重装歩兵"] .fcg-card'),'左側の重装歩兵をタップして確定しましょう。');
  const clearHand=()=>{
   if(!state.inBattle)return battleScreen();
   if(state.detailVisible)return g(ui('#cardDetailPanel .card-detail-actions button:last-child'),'カード詳細を閉じてください。');
@@ -118,7 +119,7 @@ export function warehouseGuidance({step:st,ui:state,factory:f,battle:b,level,ses
   const need=open();if(need)return need;
   if(id==='B-02-10'||id==='B-02-18')return picker('.warehouse-mode-select','paused','出荷方式を「出荷停止」にしてください。');
   if(id==='B-02-13')return w.warehouseMode!=='type'?picker('.warehouse-mode-select','type','出荷方式を「種類で指定」にしてください。'):picker('.warehouse-type-select','support','出荷する種類を「補助」にしてください。');
-  if(id==='B-02-16')return g(ui('.warehouse-stock-item[data-warehouse-name="重装歩兵"]'),'在庫一覧の重装歩兵をタップしてください。');
+  if(id==='B-02-16')return chooseHeavy();
   if(id==='B-02-19')return g(ui('.warehouse-resume'),'前の条件で出荷再開を押してください。');
  }
  if(id==='B-02-11')return open()||g(ui('.warehouse-stock-list'),count(w)>=100?'倉庫が満杯になりました。出荷停止中もカードが蓄積され、容量に達すると搬入も止まります。':st.text);
@@ -143,7 +144,7 @@ export function warehouseGuidance({step:st,ui:state,factory:f,battle:b,level,ses
   // Switch selection first: otherwise each freed slot can be filled again by the wrong card.
   if(correct&&f.hand.every(Boolean))return clearHand();
   const need=open();if(need)return need;
-  if(wantHeavy)return correct?g(ui('.warehouse-settings'),'重装歩兵の搬出を待ちましょう。'):g(ui('.warehouse-stock-item[data-warehouse-name="重装歩兵"]'),'重装歩兵をカード名指定で出荷しましょう。');
+  if(wantHeavy)return correct?g(ui('.warehouse-settings'),'重装歩兵の搬出を待ちましょう。'):chooseHeavy();
   return !correct?(w.warehouseMode!=='type'?picker('.warehouse-mode-select','type','種類指定に変更しましょう。'):picker('.warehouse-type-select','support','補助カードを選びましょう。')):g(ui('.warehouse-settings'),'応急処置の搬出を待ちましょう。');
  }
  return null;

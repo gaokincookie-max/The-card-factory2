@@ -35,7 +35,7 @@ export function isConnectedBeltPath(factory, segment){
 
 export function createTutorial({factory,battle,openBattle,openFactory,draw,updateDock,getUIState=()=>({}),resetUI=()=>{},openChapterMenu=()=>byId('openMenuButton')?.click()}){
   let materialUsed=false;
-  let advanced=null, courseSession=null, guideLevel=0, blueprintOpen=false, selectedGoal="", panelMode="normal", taskMarkup="";
+  let advanced=null, courseSession=null, guideLevel=0, blueprintOpen=false, selectedGoal="", panelMode="normal", expandedPanelMode="normal", taskMarkup="";
   let individual=false, chapterDone=false, checkpoint=null, initialCourseCheckpoint=null;
   const copy=v=>JSON.parse(JSON.stringify(v));
   function saveCheckpoint(){const {factory:ignored,stats,...rest}=battle;checkpoint={factory:copy(factory),battle:copy(rest),index,flags:{materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned},view:inBattle(),course:advanced?.id==='B-02'&&courseSession?{...courseSession,enemyDead:[...courseSession.enemyDead]}:null};}
@@ -54,17 +54,18 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
    <div class="training-head" id="trainingHandle"><strong id="trainingTitle">▦ 新・工場演習</strong>
     <span id="trainingCount"></span><span id="trainingMiniProgress" hidden></span><button id="trainingMenu" type="button" aria-label="演習メニュー">⋯</button></div>
    <div id="trainingMenuItems" hidden><button id="trainingRestart" type="button">この章をやり直す</button><button id="trainingExit" type="button">演習を中断</button></div>
-   <div id="trainingChapterResult" hidden><button id="trainingContinue" type="button">次の章へ</button><button id="trainingRetryChapter" type="button">もう一度</button><button id="trainingChoose" type="button">チャプター選択</button></div><p id="trainingDescription"></p><p id="trainingVisual" class="training-new-subtitle"></p>
+   <div id="trainingBody" class="training-body"><div id="trainingChapterResult" hidden><button id="trainingContinue" type="button">次の章へ</button><button id="trainingRetryChapter" type="button">もう一度</button><button id="trainingChoose" type="button">チャプター選択</button></div><p id="trainingDescription"></p><p id="trainingVisual" class="training-new-subtitle"></p>
    <div id="trainingTasks" hidden></div><div id="trainingHelp" hidden aria-live="polite"></div><div id="trainingGuideOptions" hidden><button id="trainingGuideMode" type="button">ガイドなし</button><button id="trainingBlueprint" type="button">完成図</button></div>
    <p id="trainingFeedback" hidden role="status"></p>
    <div class="training-actions"><button id="trainingHint" type="button">ヒントを見る</button>
-     <button id="trainingNext" type="button">次へ ›</button></div><button id="trainingPanelMode" hidden type="button" aria-label="チュートリアルを折りたたむ" aria-expanded="true" title="チュートリアルを折りたたむ">⌃</button>`;
+     <button id="trainingNext" type="button">次へ ›</button></div></div><button id="trainingPanelMode" hidden type="button" aria-label="チュートリアルを折りたたむ" aria-expanded="true" title="チュートリアルを折りたたむ">⌃</button>`;
   viewport.append(overlay);
   const ghostLayer=document.createElement('div');ghostLayer.className='training-ghost-layer assembly-ghost-layer';ghostLayer.hidden=true;byId('board')?.append(ghostLayer);
   const spotlight=document.createElement('div');spotlight.className='training-spotlight';
   spotlight.hidden=true;
   viewport.insertBefore(spotlight,overlay);
   const $=id=>overlay.querySelector('#'+id);
+  function clampPanelBottom(){const extra=$('trainingPanelMode').hidden?0:19;const max=Math.max(0,viewport.clientHeight-overlay.offsetHeight-extra);if(overlay.offsetTop>max)overlay.style.top=max+'px';}
   function updatePanelToggle(){const button=$('trainingPanelMode'),collapsed=panelMode==='mini';button.textContent=collapsed?'⌄':'⌃';button.title=collapsed?'チュートリアルを開く':'チュートリアルを折りたたむ';button.setAttribute?.('aria-label',button.title);button.setAttribute?.('aria-expanded',String(!collapsed));}
   const courseUI=()=>({...getUIState(),inBattle:inBattle(),detailVisible:isDetailVisible()});
   const optionalPhase=()=>advanced?.tasks&&["research","primary","secondary","shipment","clear","space","practice"].includes(step()?.check?.split(":")[2]);
@@ -185,7 +186,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     const markup=`<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" aria-hidden="true">${shades.join('')}${edges.join('')}${arrow}</svg>`;
     if(spotlight.innerHTML!==markup)spotlight.innerHTML=markup;
     if(!overlay.dataset.dragged){
-      const w=overlay.offsetWidth,h=overlay.offsetHeight,m=8;
+      const w=overlay.offsetWidth,h=overlay.offsetHeight+($('trainingPanelMode').hidden?0:19),m=8;
       const choices=[[m,m],[W-w-m,m],[m,H-h-m],[W-w-m,H-h-m]].map(([x,y])=>[Math.max(0,x),Math.max(0,y)]);
       const score=([x,y])=>clipped.reduce((sum,b)=>sum+Math.max(0,Math.min(x+w,b.right)-Math.max(x,b.left))*Math.max(0,Math.min(y+h,b.bottom)-Math.max(y,b.top)),0);
       choices.sort((a,b)=>score(a)-score(b));const [x,y]=choices[0];overlay.style.left=x+'px';overlay.style.top=y+'px';overlay.style.transform='none';
@@ -286,7 +287,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     if(!optionalPhase()){guideLevel=0;blueprintOpen=false;}if(!buildPhase())blueprintOpen=false;
     $('trainingGuideOptions').hidden=!optionalPhase();$('trainingBlueprint').hidden=!buildPhase();ghostLayer.hidden=true;
     $('trainingGuideMode').textContent='操作ガイド '+(guideLevel?'ON':'OFF');$('trainingBlueprint').textContent='完成図 '+(blueprintOpen?'ON':'OFF');$('trainingGuideMode').setAttribute?.('aria-pressed',String(!!guideLevel));$('trainingBlueprint').setAttribute?.('aria-pressed',String(blueprintOpen));
-    $('trainingPanelMode').hidden=!advanced?.tasks;if(!optionalPhase())panelMode='normal';updatePanelToggle();overlay.dataset.panelMode=panelMode;overlay.dataset.assembly=advanced?.tasks?'1':'';selectedGoal='';taskMarkup='';updateTaskPanel();
+    $('trainingPanelMode').hidden=false;if(!optionalPhase()){panelMode='normal';expandedPanelMode='normal';}updatePanelToggle();overlay.dataset.panelMode=panelMode;overlay.dataset.assembly=advanced?.tasks?'1':'';selectedGoal='';taskMarkup='';updateTaskPanel();
     overlay.dataset.dragged='';
     $('trainingDescription').textContent=s.text;
     $('trainingCount').textContent=advanced?`応用 ${advanced.id} · ${s.id}（${index+1}/${steps().length}）`:`第${s.chapter}章 · ${s.id}（${index+1}/${INTRO_STEPS.length}）`;
@@ -329,7 +330,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   function advance(){
     const chapter=step().chapter;
     if(advanced){if(index===steps().length-1){recordAdvanced(advanced.id);chapterDone=true;spotlight.hidden=true;$("trainingDescription").textContent=`${advanced.id} クリア！ ${advanced.title}`;$("trainingVisual").textContent=advanced.completion;$("trainingNext").hidden=true;$("trainingHint").hidden=true;$("trainingChapterResult").hidden=false;$("trainingContinue").hidden=true;$("trainingGuideOptions").hidden=true;$("trainingTasks").hidden=true;$("trainingPanelMode").hidden=true;ghostLayer.hidden=true;return;}index++;enter();return;}
-    if(index===CHAPTERS[chapter-1].end){recordChapter(chapter,!individual&&chapter===8);if(individual){chapterDone=true;spotlight.hidden=true;$("trainingDescription").textContent=`第${chapter}章 クリア！ ${CHAPTERS[chapter-1].title}`;$("trainingVisual").textContent=CHAPTERS[chapter-1].description;$("trainingNext").hidden=true;$("trainingHint").hidden=true;$("trainingChapterResult").hidden=false;$("trainingContinue").hidden=chapter===8;return;}}
+    if(index===CHAPTERS[chapter-1].end){recordChapter(chapter,!individual&&chapter===8);if(individual){chapterDone=true;$("trainingPanelMode").hidden=true;spotlight.hidden=true;$("trainingDescription").textContent=`第${chapter}章 クリア！ ${CHAPTERS[chapter-1].title}`;$("trainingVisual").textContent=CHAPTERS[chapter-1].description;$("trainingNext").hidden=true;$("trainingHint").hidden=true;$("trainingChapterResult").hidden=false;$("trainingContinue").hidden=chapter===8;return;}}
     if(index>=INTRO_STEPS.length-1){finish();return;}
     const leaving=step()?.id;
     if(leaving==='05-08'){released=true;combatHold=false;battle.time=(battle.ready-PREPARATION_HOLD_SECONDS);}
@@ -377,7 +378,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     overlay.dataset.dragged='true';
     const p=clientToGame(e.clientX,e.clientY,viewport);
     overlay.style.left=Math.max(0,Math.min(viewport.clientWidth-overlay.offsetWidth,drag.left+p.x-drag.x))+'px';
-    overlay.style.top=Math.max(0,Math.min(viewport.clientHeight-overlay.offsetHeight,drag.top+p.y-drag.y))+'px';
+    overlay.style.top=Math.max(0,Math.min(viewport.clientHeight-overlay.offsetHeight-($('trainingPanelMode').hidden?0:19),drag.top+p.y-drag.y))+'px';
     overlay.style.transform='none';
   });
   overlay.addEventListener('pointerup',()=>drag=null);
@@ -396,7 +397,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   },true);
   $('trainingNext').onclick=()=>{if(chapterDone)return;if(['B-01','B-02'].includes(advanced?.id)&&courseSession.failed){retry();return;}if(step().kind==='next'||(outcomeReady&&stepReady()))advance();else if(outcomeReady){outcomeReady=false;render();notify('条件が変わりました。もう一度確認してください。');}};
   $('trainingGuideMode').onclick=()=>{if(!optionalPhase())return;guideLevel=guideLevel?0:2;$('trainingGuideMode').textContent='操作ガイド '+(guideLevel?'ON':'OFF');$('trainingGuideMode').setAttribute?.('aria-pressed',String(!!guideLevel));drawSpotlight();};
-  $('trainingPanelMode').onclick=()=>{panelMode=panelMode==='mini'?'normal':'mini';overlay.dataset.panelMode=panelMode;updatePanelToggle();updateTaskPanel();drawSpotlight();};
+  $('trainingPanelMode').onclick=()=>{if(panelMode==='mini')panelMode=expandedPanelMode;else{expandedPanelMode=panelMode;panelMode='mini';}overlay.dataset.panelMode=panelMode;updatePanelToggle();updateTaskPanel();clampPanelBottom();drawSpotlight();};
   $('trainingBlueprint').onclick=()=>{if(!buildPhase())return;blueprintOpen=!blueprintOpen;$('trainingBlueprint').textContent='完成図 '+(blueprintOpen?'ON':'OFF');$('trainingBlueprint').setAttribute?.('aria-pressed',String(blueprintOpen));drawGhosts();};
   $('trainingHint').onclick=()=>{
     if(advanced?.tasks)return;

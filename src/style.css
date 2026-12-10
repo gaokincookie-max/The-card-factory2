@@ -852,7 +852,7 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 #trainingOverlay #trainingVisual{max-height:52px;overflow-y:auto;line-height:1.45}
 /* alpha2.2: bounded task panel, independent guide toggles and explicit recipe detail. */
 
-#trainingOverlay[data-assembly="1"]{max-height: min(70%, 290px);overflow-y:auto;overscroll-behavior:contain}
+#trainingOverlay[data-assembly="1"]{max-height: min(70%, 290px)}
 #trainingTasks{max-height:112px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:3px}
 #trainingTasks[hidden],#trainingPanelMode[hidden],#trainingBlueprint[hidden]{display:none!important}
 .training-task button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:11px;padding:4px 6px;min-height:26px}
@@ -861,20 +861,38 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 #trainingOverlay[data-assembly="1"] #trainingGuideOptions{max-height:none;overflow:visible;padding:2px;display:flex;flex-wrap:wrap;gap:2px}
 
 #trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingDescription,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingVisual,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingGuideOptions{display:none!important}
-#trainingOverlay[data-assembly="1"] #trainingPanelMode{font-size:10px;padding:3px 5px;white-space:nowrap}
 #gameViewport:has(#cardDetailOverlay:not([hidden])) #trainingOverlay[data-assembly="1"]{width:min(240px,29%);max-height:55%;}
 #trainingGuideOptions button[aria-pressed="true"]{border-color:#ffe19a;background:#3f493d;color:#ffe19a}
 #trainingOverlay[data-assembly="1"] .training-head{gap:4px;flex-wrap:wrap}
 #trainingOverlay[data-assembly="1"] .training-head #trainingCount{font-size:10px;min-width:0}
 
 /* A-02: a single bottom-edge disclosure, no duplicate blueprint preview. */
-#trainingOverlay[data-assembly="1"] #trainingPanelMode{display:grid;place-items:center;width:32px;height:28px;min-height:28px;margin:3px 0 0 auto;padding:0;font-size:21px;line-height:1;background:#244352;border:1px solid #628393;border-radius:5px;color:#eaf6ff;touch-action:manipulation}
 #trainingOverlay[data-assembly="1"][data-panel-mode="mini"] .training-actions,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingFeedback{display:none!important}
 .training-task-recipe{font-size:10px;color:#bbd6de;font-weight:normal;display:block;flex:1}
 #trainingOverlay[data-assembly="1"] .training-task button{flex-wrap:wrap}
 
-#trainingOverlay[data-assembly="1"] #trainingPanelMode{position:sticky;bottom:0;z-index:2}
-#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingPanelMode{margin-top:0}
-@media(pointer:coarse){#trainingOverlay[data-assembly="1"] #trainingPanelMode{width:36px;height:32px;min-height:32px}}
 #trainingMiniProgress{font-size:11px;color:#a9d9c6;white-space:nowrap}
 #trainingMiniProgress[hidden]{display:none!important}
+
+/* Alpha 3.2: one live inventory, left; controls, right. */
+.warehouse-stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));align-items:start;gap:6px}
+.warehouse-stock-grid .warehouse-stock-item{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:3px;padding:4px;border:1px solid transparent;min-width:0;min-height:0;background:transparent;box-sizing:border-box}
+.warehouse-stock-grid .warehouse-stock-item.selected{border-color:#76dfb5;background:#214d4c;box-shadow:inset 0 0 0 1px #76dfb5}
+.warehouse-stock-grid .fcg-card{width:100%;min-width:0;max-width:110px}
+.warehouse-stock-selected{color:#b9f3d4;font-size:10px;white-space:nowrap}
+.warehouse-stock-selected[hidden],.warehouse-stock-list [hidden]{display:none!important}
+/* The panel itself has no fold-button row. Only the text body scrolls;
+   the tiny disclosure tab extends outside its bottom-right edge. */
+#trainingOverlay{display:flex;flex-direction:column;box-sizing:border-box;overflow:visible!important}
+#trainingOverlay[hidden]{display:none!important}
+#trainingOverlay .training-head{flex:none}
+#trainingBody{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#trainingOverlay[data-panel-mode="mini"] #trainingBody{display:none!important}
+#trainingOverlay[data-panel-mode="mini"] .training-head{margin-bottom:0}
+#trainingOverlay #trainingPanelMode:not([hidden]){position:absolute;right:8px;top:100%;width:32px;height:16px;min-height:0;padding:0;margin:0;display:grid;place-items:center;line-height:1;font-size:15px;font-weight:700;color:#eaf6ff;background:#183747;border:2px solid #78c5ba;border-top:0;border-radius:0 0 6px 6px;touch-action:manipulation;z-index:3;box-shadow:none}
+/* Extend the tap target slightly upward without adding layout height. */
+#trainingOverlay #trainingPanelMode::before{content:'';position:absolute;inset:-5px -3px -3px}
+
+.warehouse-stock-grid .warehouse-stock-item.selectable{border-color:#d9bd78;background:#514732;box-shadow:inset 0 0 0 1px #d9bd78}
+.warehouse-name-pick{width:100%;padding:7px;border:1px solid #7297a8;border-radius:6px;background:#315568;color:#e3edf3}
+.warehouse-name-pick[aria-pressed="true"]{background:#554a30;border-color:#e3c17d;color:#ffe19a}
