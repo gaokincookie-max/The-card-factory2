@@ -12,7 +12,7 @@ import {instructionFor, hintsFor} from './tutorial-dialogue.js';
  */
 import {TUTORIAL_BATTLE} from './tutorial-balance-config.js';
 import {recipeReady, connectedSegment, tutorialCommandError, findTarget, recipeTargets} from './tutorial-conditions.js';
-import {initialState, beltAt, buildingAt, itemName, warehouseStock} from './engine.js';
+import {initialState, beltAt, buildingAt, itemName, itemMods, warehouseStock} from './engine.js';
 import {FINAL_TRAINING as F, living, openEnemyColumn, startFinalExercise} from './tutorial-final-config.js';
 import {createBattle, deploy, isUnit} from './battle.js';
 import {clientToGame} from './viewport-coordinates.js';
@@ -38,8 +38,8 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   let advanced=null, courseSession=null, guideLevel=0, blueprintOpen=false, selectedGoal="", panelMode="normal", expandedPanelMode="normal", taskMarkup="";
   let individual=false, chapterDone=false, checkpoint=null, initialCourseCheckpoint=null;
   const copy=v=>JSON.parse(JSON.stringify(v));
-  function saveCheckpoint(){const {factory:ignored,stats,...rest}=battle;checkpoint={factory:copy(factory),battle:copy(rest),index,flags:{materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned},view:inBattle(),course:advanced?.id==='B-02'&&courseSession?{...courseSession,enemyDead:[...courseSession.enemyDead]}:null};}
-  function retry(){if(!checkpoint)return;courseSession=advanced?.session?.();if(advanced?.id==='B-02'&&checkpoint?.course)courseSession={...checkpoint.course,enemyDead:new Set(checkpoint.course.enemyDead),failed:false};guideLevel=0;blueprintOpen=false;selectedGoal="";panelMode="normal";taskMarkup="";resetUI();Object.assign(factory,copy(checkpoint.factory));Object.assign(battle,copy(checkpoint.battle));battle.factory=factory;({materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned}=checkpoint.flags);index=checkpoint.index;chapterDone=false;completed=false;selectedKind=selectedCategory=pendingKind="";lastCell=null;$("trainingMenuItems").hidden=true;$("trainingChapterResult").hidden=true;$("trainingHint").hidden=false;checkpoint.view?openBattle():openFactory();updateDock();draw();enter();}
+  function saveCheckpoint(){const {factory:ignored,stats,...rest}=battle;checkpoint={factory:copy(factory),battle:copy(rest),index,flags:{materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned},view:inBattle(),course:advanced?.id==='B-02'&&courseSession?{...courseSession,enemyDead:[...courseSession.enemyDead]}:advanced?.snapshotSession?.(courseSession)??null};}
+  function retry(){if(!checkpoint)return;courseSession=advanced?.session?.();if(advanced?.id==='B-02'&&checkpoint?.course)courseSession={...checkpoint.course,enemyDead:new Set(checkpoint.course.enemyDead),failed:false};else if(advanced?.restoreSession&&checkpoint.course)courseSession=advanced.restoreSession(checkpoint.course);guideLevel=0;blueprintOpen=false;selectedGoal="";panelMode="normal";taskMarkup="";resetUI();Object.assign(factory,copy(checkpoint.factory));Object.assign(battle,copy(checkpoint.battle));battle.factory=factory;({materialUsed,released,hasFrozenAtFive,combatHold,enemyFirstHP,seenDetail,seenInfantryDetail,flankSpawned,warehouseMaterialObserved,assaultStartingHP,heavyStartingHP,assaultHitCount,assaultPriorHP,assaultWasSpawned}=checkpoint.flags);index=checkpoint.index;chapterDone=false;completed=false;selectedKind=selectedCategory=pendingKind="";lastCell=null;$("trainingMenuItems").hidden=true;$("trainingChapterResult").hidden=true;$("trainingHint").hidden=false;checkpoint.view?openBattle():openFactory();updateDock();draw();enter();}
   let active=false,completed=false,index=0,outcomeReady=false,enteredAt=0,startShipment=0,handBefore=0,moneyBefore=0;
   let selectedKind='',pendingKind='',selectedCategory='',lastCell=null,seenDetail=false;
   let hasFrozenAtFive=false, released=false, lastTargetKey='',hintLevel=0;
@@ -68,9 +68,9 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   function clampPanelBottom(){const extra=$('trainingPanelMode').hidden?0:19;const max=Math.max(0,viewport.clientHeight-overlay.offsetHeight-extra);if(overlay.offsetTop>max)overlay.style.top=max+'px';}
   function updatePanelToggle(){const button=$('trainingPanelMode'),collapsed=panelMode==='mini';button.textContent=collapsed?'⌄':'⌃';button.title=collapsed?'チュートリアルを開く':'チュートリアルを折りたたむ';button.setAttribute?.('aria-label',button.title);button.setAttribute?.('aria-expanded',String(!collapsed));}
   const courseUI=()=>({...getUIState(),inBattle:inBattle(),detailVisible:isDetailVisible()});
-  const optionalPhase=()=>advanced?.tasks&&["research","primary","secondary","shipment","clear","space","practice"].includes(step()?.check?.split(":")[2]);
-  const buildPhase=()=>optionalPhase()&&["primary","secondary","shipment"].includes(step()?.check?.split(":")[2]);
-  function updateTaskPanel(){const root=$("trainingTasks");const tasks=advanced?.tasks?.(step(),factory,courseSession,battle)||[];root.hidden=!tasks.length||panelMode==="mini";const mini=$("trainingMiniProgress");mini.hidden=panelMode!=="mini"||!tasks.length;mini.textContent=tasks.length?`${({research:"素材調査",primary:"一次加工",secondary:"二次加工",shipment:"出荷"})[step()?.check?.split(":")[2]]||"目標"} ${tasks.filter(t=>t.done).length}/${tasks.length} 完了`:"";if(!tasks.length)return;const current=tasks.find(t=>t.name===selectedGoal);if(!current)selectedGoal=tasks.find(t=>!t.done)?.name||tasks[0].name;const markup=tasks.map((t,i)=>`<div class="training-task"><button type="button" data-training-goal="${i}" aria-pressed="${t.name===selectedGoal}">${t.done?"✓":"○"} ${t.name}${t.subtitle?`<span class="training-task-recipe">${t.subtitle}</span>`:""} <small>${t.children.filter(c=>c.done).length}/${t.children.length}</small></button>${panelMode==="full"&&t.name===selectedGoal?`<div class="training-task-sub">${t.children.map(c=>`<div>${c.done?"✓":"○"} ${c.label}</div>`).join("")}</div>`:""}</div>`).join("");if(taskMarkup!==markup){root.innerHTML=markup;taskMarkup=markup;} }
+  const optionalPhase=()=>advanced?.tasks&&(advanced.id==='C-02'?step()?.check==='advanced:combination:comboBuild':["research","primary","secondary","shipment","clear","space","practice","supplyBuild","lightMode","full","lightDeploy","heavyMode","heavySupply","heavyDeploy","supports","refill","comboBuild"].includes(step()?.check?.split(":")[2]));
+  const buildPhase=()=>optionalPhase()&&["primary","secondary","shipment","supplyBuild","comboBuild"].includes(step()?.check?.split(":")[2]);
+  function updateTaskPanel(){const root=$("trainingTasks");const tasks=advanced?.tasks?.(step(),factory,courseSession,battle)||[];root.hidden=!tasks.length||panelMode==="mini";const mini=$("trainingMiniProgress");mini.hidden=panelMode!=="mini"||!tasks.length;mini.textContent=tasks.length?`${({research:"素材調査",primary:"一次加工",secondary:"二次加工",shipment:"出荷"})[step()?.check?.split(":")[2]]||"目標"} ${tasks.filter(t=>t.done&&!t.optional).length}/${tasks.filter(t=>!t.optional).length} 完了`:"";if(!tasks.length)return;const current=tasks.find(t=>t.name===selectedGoal);if(!current)selectedGoal=tasks.find(t=>!t.done)?.name||tasks[0].name;const markup=tasks.map((t,i)=>`<div class="training-task"><button type="button" data-training-goal="${i}" aria-pressed="${t.name===selectedGoal}">${t.done?"✓":"○"} ${t.name}${t.subtitle?`<span class="training-task-recipe">${t.subtitle}</span>`:""} <small>${t.children.filter(c=>c.done).length}/${t.children.length}</small></button>${panelMode==="full"&&t.name===selectedGoal?`<div class="training-task-sub">${t.children.map(c=>`<div>${c.done?"✓":"○"} ${c.label}</div>`).join("")}</div>`:""}</div>`).join("");if(taskMarkup!==markup){root.innerHTML=markup;taskMarkup=markup;} }
   $("trainingTasks").addEventListener("click",e=>{const btn=e.target.closest?.("[data-training-goal]");if(!btn)return;const task=advanced?.tasks?.(step(),factory,courseSession,battle)?.[Number(btn.dataset.trainingGoal)];if(task){const same=selectedGoal===task.name;selectedGoal=task.name;panelMode=same&&panelMode==="full"?"normal":"full";overlay.dataset.panelMode=panelMode;updateTaskPanel();drawSpotlight();}});
   const steps=()=>advanced?advanced.steps:INTRO_STEPS;
   const step=()=>steps()[index];
@@ -120,6 +120,10 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   }
   function handFocus(){
     const check=step()?.check||'';
+    if(check==='advanced:module:deploy'&&!isDetailVisible()&&inBattle()&&battle.units[1][2][0]?.hp>0){const slot=factory.hand.findIndex(v=>itemName(v)==='軽装歩兵'&&itemMods(v).includes('attack'));return slot<0?null:{type:'ui',selector:`#combatHand [data-hand-slot="${slot}"]`};}
+    if(['advanced:combination:heavyDeploy','advanced:combination:artDeploy'].includes(check)&&!isDetailVisible()&&inBattle()){
+      const heavy=check.endsWith('heavyDeploy'),name=heavy?'重装歩兵':'自走砲';const slot=factory.hand.findIndex(v=>itemName(v)===name&&itemMods(v).includes('attack')&&itemMods(v).includes(heavy?'hp':'reload'));return slot<0?null:{type:'ui',selector:`#combatHand [data-hand-slot="${slot}"]`};
+    }
     const names={'advanced:assembly:deploy':'自走砲','detailopen:material':'資材調達','use:material':'資材調達','detailopen:infantry':'軽装歩兵','deployed:infantry':'軽装歩兵','deployed:heavy':'重装歩兵'};
     if(!names[check]&&check!=='flank:deployed')return null;
     const slot=factory.hand.findIndex(v=>names[check]?currentCardName(v)===names[check]:isUnit(currentCardName(v)));
@@ -133,7 +137,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     const first=cellAt(0,0),second=cellAt(1,0),below=cellAt(0,1);
     if(!first||!second||!below||!first.offsetWidth){ghostLayer.hidden=true;return;}
     const dx=second.offsetLeft-first.offsetLeft,dy=below.offsetTop-first.offsetTop;if(!dx||!dy)return;
-    const key=[first.offsetLeft,first.offsetTop,dx,dy,first.offsetWidth,first.offsetHeight].join(':');
+    const key=[advanced.id,first.offsetLeft,first.offsetTop,dx,dy,first.offsetWidth,first.offsetHeight].join(':');
     if(ghostKey!==key){ghostKey=key;const center=(x,y)=>[first.offsetLeft+x*dx+first.offsetWidth/2,first.offsetTop+y*dy+first.offsetHeight/2];const paths=plan.routes.map(([a,b])=>{const [x,y]=center(...a),[u,v]=center(...b);return `<path d="M${x} ${y}L${u} ${v}" stroke="#ffd08a" stroke-width="${Math.min(dx,dy)*.28}" stroke-dasharray="5 4" fill="none" opacity=".75"/>`;});const blocks=plan.buildings.map(p=>{const x=first.offsetLeft+p.x*dx,y=first.offsetTop+p.y*dy,w=(p.w-1)*dx+first.offsetWidth,h=(p.h-1)*dy+first.offsetHeight;return `<rect x="${x+1}" y="${y+1}" width="${w-2}" height="${h-2}" fill="#5ce7ba24" stroke="#83efd1" stroke-dasharray="4 3"/><text x="${x+w/2}" y="${y+h/2}" fill="#eafff6" font-size="${Math.min(11,dx*.3)}" text-anchor="middle" dominant-baseline="middle">${p.label}</text>`;});ghostLayer.innerHTML=`<svg width="100%" height="100%" aria-hidden="true">${paths.join('')}${blocks.join('')}</svg>`;}
     ghostLayer.hidden=false;
   }
@@ -155,11 +159,11 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
 
     if(advanced?.id==='A-02'&&optionalPhase()&&guideLevel){const tasks=advanced.tasks(step(),factory,courseSession);if(tasks.find(t=>t.name===selectedGoal)?.done){focus=null;instruction=selectedGoal+'は達成済みです。次の目標を選んでください。';}}
     if($('trainingDescription').textContent!==instruction)$('trainingDescription').textContent=instruction;
-    const drag=(check==='advanced:assembly:deploy'&&!isDetailVisible())||check.startsWith('deployed:')||check==='flank:deployed'||check==='use:material';
+    const drag=['advanced:combination:heavyDeploy','advanced:combination:artDeploy'].includes(check)||check==='advanced:module:deploy'||(check==='advanced:assembly:deploy'&&!isDetailVisible())||check.startsWith('deployed:')||check==='flank:deployed'||check==='use:material';
     const target=check==='use:material'?{type:'ui',selector:'#combatCast'}:focus;
     if((check.startsWith('recipe:')||check.startsWith('advanced:assembly:recipe')||check==='advanced:assembly:detail:自走砲')&&focus?.selector&&focus.selector!==lastRecipeFocus){lastRecipeFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}
     if(!check.startsWith('recipe:')&&!check.startsWith('advanced:assembly:recipe')&&check!=='advanced:assembly:detail:自走砲')lastRecipeFocus='';
-    if(advanced?.id==='B-02'&&focus?.selector?.startsWith('.warehouse-')){if(focus.selector!==lastWarehouseFocus){lastWarehouseFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}}else lastWarehouseFocus='';
+    if(['B-02','B-03','C-01','C-02'].includes(advanced?.id)&&focus?.selector?.startsWith('.warehouse-')){if(focus.selector!==lastWarehouseFocus){lastWarehouseFocus=focus.selector;document.querySelector(focus.selector)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}}else lastWarehouseFocus='';
     const targetBoxes=focusBoxes(target).map(b=>check==='use:material'?{left:(b.left+b.right)/2-25,right:(b.left+b.right)/2+25,top:(b.top+b.bottom)/2-20,bottom:(b.top+b.bottom)/2+20}:b), sourceBoxes=focusBoxes(hand);
     const boxes=hand?(drag?[...sourceBoxes,...targetBoxes]:sourceBoxes):targetBoxes;
     const W=viewport.clientWidth,H=viewport.clientHeight;
@@ -297,7 +301,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
       handBefore=factory.hand.filter(v=>currentCardName(v)==='資材調達').length;
       moneyBefore=factory.money;
     }
-    if(['B-01-22','B-02-24'].includes(s.id)){saveCheckpoint();$('trainingRestart').textContent='戦闘開始前からやり直す';}else if(index===0)$('trainingRestart').textContent='この章をやり直す';
+    if(['B-01-22','B-02-24','B-03-12','B-03-19','C-01-13','C-01-15','C-02-12','C-02-18'].includes(s.id)){saveCheckpoint();$('trainingRestart').textContent=s.id==='C-01-15'?'倉庫の演習からやり直す':s.id==='C-02-12'?'自由建築からやり直す':'戦闘開始前からやり直す';}else if(index===0)$('trainingRestart').textContent='この章をやり直す';
     if(s.id==='03-13'){
       // The following step creates the enemy after the player's explicit NEXT.
     }
@@ -395,7 +399,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
       if(step()?.check?.startsWith('pending:'))pendingKind=selectedKind;
     }
   },true);
-  $('trainingNext').onclick=()=>{if(chapterDone)return;if(['B-01','B-02'].includes(advanced?.id)&&courseSession.failed){retry();return;}if(step().kind==='next'||(outcomeReady&&stepReady()))advance();else if(outcomeReady){outcomeReady=false;render();notify('条件が変わりました。もう一度確認してください。');}};
+  $('trainingNext').onclick=()=>{if(chapterDone)return;if(['B-01','B-02','B-03','C-01','C-02'].includes(advanced?.id)&&courseSession.failed){retry();return;}if(step().kind==='next'||(outcomeReady&&stepReady()))advance();else if(outcomeReady){outcomeReady=false;render();notify('条件が変わりました。もう一度確認してください。');}};
   $('trainingGuideMode').onclick=()=>{if(!optionalPhase())return;guideLevel=guideLevel?0:2;$('trainingGuideMode').textContent='操作ガイド '+(guideLevel?'ON':'OFF');$('trainingGuideMode').setAttribute?.('aria-pressed',String(!!guideLevel));drawSpotlight();};
   $('trainingPanelMode').onclick=()=>{if(panelMode==='mini')panelMode=expandedPanelMode;else{expandedPanelMode=panelMode;panelMode='mini';}overlay.dataset.panelMode=panelMode;updatePanelToggle();updateTaskPanel();clampPanelBottom();drawSpotlight();};
   $('trainingBlueprint').onclick=()=>{if(!buildPhase())return;blueprintOpen=!blueprintOpen;$('trainingBlueprint').textContent='完成図 '+(blueprintOpen?'ON':'OFF');$('trainingBlueprint').setAttribute?.('aria-pressed',String(blueprintOpen));drawGhosts();};
@@ -409,15 +413,16 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     drawSpotlight();
   };
   $('trainingMenu').onclick=()=>{$('trainingMenuItems').hidden=!$('trainingMenuItems').hidden};
-  $('trainingRestart').onclick=()=>{if(window.confirm(['B-01','B-02'].includes(advanced?.id)&&checkpoint?.index>0?'戦闘開始前からやり直しますか？':'この章を最初からやり直しますか？'))retry()};
+  $('trainingRestart').onclick=()=>{if(window.confirm(['B-01','B-02','B-03','C-01','C-02'].includes(advanced?.id)&&checkpoint?.index>0?'直近のチェックポイントからやり直しますか？':'この章を最初からやり直しますか？'))retry()};
   $('trainingContinue').onclick=()=>{if(!chapterDone||advanced||step().chapter===8)return;chapterDone=false;index++;$('trainingChapterResult').hidden=true;$('trainingHint').hidden=false;saveCheckpoint();enter();};
-  $('trainingRetryChapter').onclick=()=>{if(chapterDone){if(['B-01','B-02'].includes(advanced?.id)&&initialCourseCheckpoint)checkpoint=initialCourseCheckpoint;retry();}};
+  $('trainingRetryChapter').onclick=()=>{if(chapterDone){if(['B-01','B-02','B-03','C-01','C-02'].includes(advanced?.id)&&initialCourseCheckpoint)checkpoint=initialCourseCheckpoint;retry();}};
   $('trainingChoose').onclick=()=>{exit();openChapterMenu();};
   $('trainingExit').onclick=()=>{if(window.confirm('演習を中断してメニューへ戻りますか？')){exit();byId('openMenuButton')?.click();}};
   let lastSpotlight=0;
   function onPulse(){
     if(!active||completed||chapterDone)return;
     if(advanced?.pulse||advanced?.tasks){advanced.pulse?.(factory,battle,courseUI(),courseSession);if(advanced.tasks)updateTaskPanel();else{const progress=advanced.progress?.(step(),courseSession);if(progress&&$('trainingVisual').textContent!==progress)$('trainingVisual').textContent=progress;}}
+    if(advanced?.control){const result=advanced.control(step(),factory,battle,courseSession);if(result?.hold)combatHold=true;if(result?.failed){combatHold=true;courseSession.failed=true;panelMode='normal';overlay.dataset.panelMode=panelMode;updatePanelToggle();notify(result.message||'前線が崩れました。戦闘開始前からやり直せます。');$('trainingNext').hidden=false;$('trainingNext').disabled=false;$('trainingNext').textContent=result.retryLabel||'戦闘をやり直す';return;}}
     // Normal preparation clock counts down in the background, but never below 5s.
     if(!released && battle.time>=(battle.ready-PREPARATION_HOLD_SECONDS)){battle.time=(battle.ready-PREPARATION_HOLD_SECONDS);hasFrozenAtFive=true;}
     if(step()?.id==='03-14')ensureEnemy();
@@ -433,7 +438,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     if(step()?.id==='05-10'&&enemyFirstHP==null)enemyFirstHP=battle.units[1]?.[2]?.[0]?.hp??null;
     if(step()?.check?.startsWith('belt:')&&!stepReady()&&!getUIState().beltStart){index--;enter();notify('始点を選び直してから、終点をタップしてください。');return;}
     if(step()?.kind!=='next'&&!outcomeReady&&stepReady()){
-      if(advanced?.session&&['advanced:assembly:hit','advanced:assembly:kill','advanced:logistics:damage','advanced:logistics:win','advanced:warehouse:win'].includes(step()?.check))combatHold=true;
+      if(advanced?.session&&['advanced:assembly:hit','advanced:assembly:kill','advanced:logistics:damage','advanced:logistics:win','advanced:warehouse:win','advanced:supply:firstWin','advanced:supply:heal','advanced:supply:win'].includes(step()?.check))combatHold=true;
       if(['05-09','05-10','05-14','06-02','06-42','06-43','08-04'].includes(step()?.id))combatHold=true;
       if(step().kind==='act')advance();
       else {outcomeReady=true;render();}

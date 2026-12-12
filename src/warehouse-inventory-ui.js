@@ -22,6 +22,7 @@ export function mountWarehouseInventory(inventoryRoot,b,{selectName,openDetail=o
       if(!row){
         const wrap=elem('div','inventory-card warehouse-stock-item');
         wrap.dataset.warehouseName=item.name;
+        wrap.dataset.warehouseMods=[...(item.mods||[])].sort().join(",");
         const visual=createCard(item,{compact:true,longPressOnly:true,onOpen:()=>openDetail(item)});
         const quantity=elem('span','inventory-quantity','');
         const marker=elem('small','warehouse-stock-selected','出荷対象');
