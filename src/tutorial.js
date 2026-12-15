@@ -91,6 +91,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
   }
   function focusBoxes(focus){
     if(!focus)return [];
+    if(focus.type==='multiple')return focus.targets.flatMap(focusBoxes);
     if(focus.type==='open-lane'){const col=openEnemyColumn(battle);return col<0?focusBoxes({type:'ui',selector:'#combatEnemy'}):focusBoxes({type:'battle',team:0,col,row:1});}
     if(focus.type==='battle'){
       const three=document.querySelector('.combat-three-container');
@@ -301,7 +302,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
       handBefore=factory.hand.filter(v=>currentCardName(v)==='資材調達').length;
       moneyBefore=factory.money;
     }
-    if(['B-01-22','B-02-24','B-03-12','B-03-19','C-01-13','C-01-15','C-02-12','C-02-18'].includes(s.id)){saveCheckpoint();$('trainingRestart').textContent=s.id==='C-01-15'?'倉庫の演習からやり直す':s.id==='C-02-12'?'自由建築からやり直す':'戦闘開始前からやり直す';}else if(index===0)$('trainingRestart').textContent='この章をやり直す';
+    if(['B-01-22','B-02-24','B-03-12','B-03-19','C-01-13','C-01-15','C-02-12','C-02-18','D-01-10'].includes(s.id)){saveCheckpoint();$('trainingRestart').textContent=s.id==='C-01-15'?'倉庫の演習からやり直す':s.id==='C-02-12'?'自由建築からやり直す':'戦闘開始前からやり直す';}else if(index===0)$('trainingRestart').textContent='この章をやり直す';
     if(s.id==='03-13'){
       // The following step creates the enemy after the player's explicit NEXT.
     }
@@ -327,7 +328,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     if(!active){spotlight.hidden=true;syncBattleTarget();return;}
     const s=step();const canAdvance=s.kind==='next'||outcomeReady;
     $('trainingNext').hidden=!canAdvance;$('trainingNext').disabled=!canAdvance;
-    $('trainingNext').textContent=(advanced?index===steps().length-1:individual&&index===CHAPTERS[s.chapter-1].end)?(advanced?'演習を終了':'章を終了'):s.id==='08-03'?'戦闘再開':s.id==='08-06'?'メニューへ戻る':s.id==='A-02-08'?'調査を終了して次へ':s.kind==='next'?'次へ ›':'確認して次へ ›';
+    $('trainingNext').textContent=(advanced?index===steps().length-1:individual&&index===CHAPTERS[s.chapter-1].end)?(advanced?'演習を終了':'章を終了'):['D-01-05','D-01-13'].includes(s.id)?'戦闘開始':s.id==='D-01-07'?'戦闘再開':s.id==='08-03'?'戦闘再開':s.id==='08-06'?'メニューへ戻る':s.id==='A-02-08'?'調査を終了して次へ':s.kind==='next'?'次へ ›':'確認して次へ ›';
     drawSpotlight();
     syncBattleTarget();
   }
@@ -399,7 +400,7 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
       if(step()?.check?.startsWith('pending:'))pendingKind=selectedKind;
     }
   },true);
-  $('trainingNext').onclick=()=>{if(chapterDone)return;if(['B-01','B-02','B-03','C-01','C-02'].includes(advanced?.id)&&courseSession.failed){retry();return;}if(step().kind==='next'||(outcomeReady&&stepReady()))advance();else if(outcomeReady){outcomeReady=false;render();notify('条件が変わりました。もう一度確認してください。');}};
+  $('trainingNext').onclick=()=>{if(chapterDone)return;if(['B-01','B-02','B-03','C-01','C-02','D-01'].includes(advanced?.id)&&courseSession.failed){retry();return;}if(step().kind==='next'||(outcomeReady&&stepReady()))advance();else if(outcomeReady){outcomeReady=false;render();notify('条件が変わりました。もう一度確認してください。');}};
   $('trainingGuideMode').onclick=()=>{if(!optionalPhase())return;guideLevel=guideLevel?0:2;$('trainingGuideMode').textContent='操作ガイド '+(guideLevel?'ON':'OFF');$('trainingGuideMode').setAttribute?.('aria-pressed',String(!!guideLevel));drawSpotlight();};
   $('trainingPanelMode').onclick=()=>{if(panelMode==='mini')panelMode=expandedPanelMode;else{expandedPanelMode=panelMode;panelMode='mini';}overlay.dataset.panelMode=panelMode;updatePanelToggle();updateTaskPanel();clampPanelBottom();drawSpotlight();};
   $('trainingBlueprint').onclick=()=>{if(!buildPhase())return;blueprintOpen=!blueprintOpen;$('trainingBlueprint').textContent='完成図 '+(blueprintOpen?'ON':'OFF');$('trainingBlueprint').setAttribute?.('aria-pressed',String(blueprintOpen));drawGhosts();};
@@ -413,9 +414,9 @@ export function createTutorial({factory,battle,openBattle,openFactory,draw,updat
     drawSpotlight();
   };
   $('trainingMenu').onclick=()=>{$('trainingMenuItems').hidden=!$('trainingMenuItems').hidden};
-  $('trainingRestart').onclick=()=>{if(window.confirm(['B-01','B-02','B-03','C-01','C-02'].includes(advanced?.id)&&checkpoint?.index>0?'直近のチェックポイントからやり直しますか？':'この章を最初からやり直しますか？'))retry()};
+  $('trainingRestart').onclick=()=>{if(window.confirm(['B-01','B-02','B-03','C-01','C-02','D-01'].includes(advanced?.id)&&checkpoint?.index>0?'直近のチェックポイントからやり直しますか？':'この章を最初からやり直しますか？'))retry()};
   $('trainingContinue').onclick=()=>{if(!chapterDone||advanced||step().chapter===8)return;chapterDone=false;index++;$('trainingChapterResult').hidden=true;$('trainingHint').hidden=false;saveCheckpoint();enter();};
-  $('trainingRetryChapter').onclick=()=>{if(chapterDone){if(['B-01','B-02','B-03','C-01','C-02'].includes(advanced?.id)&&initialCourseCheckpoint)checkpoint=initialCourseCheckpoint;retry();}};
+  $('trainingRetryChapter').onclick=()=>{if(chapterDone){if(['B-01','B-02','B-03','C-01','C-02','D-01'].includes(advanced?.id)&&initialCourseCheckpoint)checkpoint=initialCourseCheckpoint;retry();}};
   $('trainingChoose').onclick=()=>{exit();openChapterMenu();};
   $('trainingExit').onclick=()=>{if(window.confirm('演習を中断してメニューへ戻りますか？')){exit();byId('openMenuButton')?.click();}};
   let lastSpotlight=0;
