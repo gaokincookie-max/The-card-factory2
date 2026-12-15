@@ -78,5 +78,9 @@ export function supplyLayout(f){
   const d=destinations(f,z);return [...d].some(k=>k.startsWith('g:')||supplyWarehouses.has(k)||[...traceWarehouses(f,new Set([k])).end].some(v=>v.startsWith('g:')));
  });
  const valid=!!(partition&&w&&unit&&ag&&mg&&groupKey(ag)!==groupKey(mg)&&!rawBypass);
- return {partition,w,unit,ag,mg,valid,g,rawBypass,lightSource:l,heavySource:h,aidSource:a,materialSource:m};
+ return {partition,w,unit,ag,mg,valid,g,rawBypass,unitWarehouses:[...new Set([...lt.chain,...ht.chain])],supportWarehouses:[...new Set([...at.chain,...mt.chain])],lightSource:l,heavySource:h,aidSource:a,materialSource:m};
 }
+
+// Tutorial predicates: history records real inbound cards, independently of current outbound settings.
+export const receivedUnit=(s,w,name)=>!!w&&(stock(w,name)||!!s?.received?.[w.id]?.[name]);
+export const safeBuildMode=w=>!!w&&(w.warehouseMode==='paused'||w.warehouseMode==='name'&&w.warehouseFilter===LIGHT);

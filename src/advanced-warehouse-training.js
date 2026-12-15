@@ -32,7 +32,7 @@ export const WAREHOUSE_STEPS=[
  a(20,'設定変更後は3秒の待機時間があります。待機が終わるまで観察しましょう。在庫や手札の空きがなければ、搬出は待機します。',ui('.warehouse-settings'),'observe','resumeReady'),
  a(21,'戦闘画面へ移動しましょう。',ui('#battleButton'),'act','battle'),
  a(22,'中央の重装歩兵は負傷しています。左右の前衛にも重装歩兵を配置し、応急処置を確保しましょう。戦闘開始までは敵は動きません。'),
- a(23,'倉庫を管理して戦線を整えましょう。手札が満杯ならカードを使って空けてください。',null,'observe','practice'),
+ a(23,'倉庫を管理して戦線を整えましょう。手札が満杯ならカードを使って空け、準備ができたら戦闘画面へ戻りましょう。',null,'observe','practice'),
  a(24,'準備完了です。戦闘を再開します。必要な場合は倉庫の設定を切り替え、中央の重装歩兵を応急処置で実際に回復させましょう。'),
  a(25,'中央の重装歩兵のHPを応急処置で回復し、3列の敵を撃破しましょう。',null,'observe','win'),
  a(26,'倉庫を使えば、必要なカードを必要な時に送り出せます。出荷区画とは別の供給管理の手段として活用しましょう。')
@@ -72,7 +72,7 @@ export function warehouseReady(f,c,u,b,s){const w=warehouse(f);switch(c.split(':
  case 'resume':return match(w,'name','重装歩兵');
  case 'resumeReady':return match(w,'name','重装歩兵')&&w.warehouseCool<=0;
  case 'battle':return u.inBattle;
- case 'practice':return heavyFront(b)&&handAid(f)&&u.inBattle;
+ case 'practice':return warehouseTasks({id:'B-02-23'},f,s,b,u).every(t=>t.done);
  case 'win':return s.enemyDead.size===3&&s.finalHealed&&[1,2,3].every(c=>b.units[0][c].some(v=>v?.hp>0));
  default:return false;
 }}
@@ -91,7 +91,7 @@ export function warehouseCommand(st,type,p,f,b){const id=st.id;const w=warehouse
  if(type==='SELF_DESTRUCT'&&[1,2,3].includes(p.column)&&p.row===0)return '演習に必要な前衛は自壊できません。';
  return null;
 }
-export function warehouseTasks(st,f,s,b){if(st.id==='B-02-12')return [{name:'手札に空き3枠を作る',done:f.hand.filter(v=>!v).length>=3,children:[{label:`空き ${f.hand.filter(v=>!v).length}/3`,done:f.hand.filter(v=>!v).length>=3}]}];if(st.id!=='B-02-23'||!b)return [];return [{name:'左右の前衛に重装歩兵を配置',done:heavyFront(b),children:[1,3].map(c=>({label:`${c+1}列目の前衛`,done:b.units[0][c][0]?.name==='重装歩兵'}))},{name:'応急処置を確保',done:handAid(f),children:[{label:'手札に応急処置',done:handAid(f)}]}];}
+export function warehouseTasks(st,f,s,b,u={}){if(st.id==='B-02-12')return [{name:'手札に空き3枠を作る',done:f.hand.filter(v=>!v).length>=3,children:[{label:`空き ${f.hand.filter(v=>!v).length}/3`,done:f.hand.filter(v=>!v).length>=3}]}];if(st.id!=='B-02-23'||!b)return [];return [{name:'左右の前衛に重装歩兵を配置',done:heavyFront(b),children:[1,3].map(c=>({label:`${c+1}列目の前衛`,done:b.units[0][c][0]?.name==='重装歩兵'&&b.units[0][c][0].hp>0}))},{name:'応急処置を確保',done:handAid(f),children:[{label:'手札に応急処置',done:handAid(f)}]},{name:'戦闘画面へ戻る',done:!!u.inBattle,children:[{label:'戦闘画面を開く',done:!!u.inBattle}]}];}
 
 // Guide only the next relevant action; the final practice remains free-form.
 export function warehouseGuidance({step:st,ui:state,factory:f,battle:b,level,session:s,selectedGoal,modalVisible}){

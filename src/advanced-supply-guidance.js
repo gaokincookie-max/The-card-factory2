@@ -2,7 +2,7 @@
 import {beltAt,buildingAt,itemName,footprint} from './engine.js';
 import {cell,ui} from './tutorial-steps.js';
 import {PLAN_WAREHOUSE,PLAN_ROUTES} from './advanced-supply-plan.js';
-import {supplyLayout,warehouse,stock,groupKey,slots} from './advanced-supply-layout.js';
+import {supplyLayout,warehouse,stock,groupKey,slots,receivedUnit,safeBuildMode} from './advanced-supply-layout.js';
 const LIGHT='軽装歩兵',HEAVY='重装歩兵',AID='応急処置',MAT='資材調達';
 const g=(focus,instruction)=>({focus,instruction});
 const hand=i=>i<0?ui('#combatHand'):ui(`#combatHand [data-hand-slot="${i}"]`);
@@ -38,45 +38,56 @@ function routeGuide(f,u,routes){
  if(u.beltStart&&(u.beltStart.x!==p[0]||u.beltStart.y!==p[1]))return g(ui('#belts'),'別の始点を選んでいます。敷設モードを終了してからやり直しましょう。');
  return u.beltStart?g(cell(...q),'光っている終点をタップして接続しましょう。'):g(cell(...p),'光っている始点をタップしましょう。');
 }
-function buildGuide(f,b,u,q,selected,modalVisible){
+function buildGuide(f,b,u,q,selected,modalVisible,s){
  if(u.inBattle)return changeScreen(u,modalVisible,'工業画面に戻りましょう。');
  if(u.detailVisible)return detailClose();
  if(!q.partition||selected==='出荷区画の分割')return q.partition?g(null,'区画分割は完了です。次の目標を選びましょう。'):splitGuide(u,modalVisible);
- if(modalVisible)return modalClose();
- const w=q.w||f.buildings.find(warehouse),reference=!w||(w.x===10&&w.y===9&&w.kind==='warehouseSmall'&&w.rotation===0);
+ const available=f.buildings.filter(z=>warehouse(z)&&!q.supportWarehouses.includes(z));
+ const w=q.w||q.unitWarehouses.find(z=>available.includes(z))||available.find(z=>z.x===PLAN_WAREHOUSE.x&&z.y===PLAN_WAREHOUSE.y)||available.find(z=>z.id===u.facilityId)||available[0],reference=!w||(w.x===10&&w.y===9&&w.kind==='warehouseSmall'&&w.rotation===0);
  const unitTop=groupKey(q.g)==='0,1';
  if(selected==='ユニットの集積'||selected==='ユニットの出荷'||!selected){
   if(!w){
+   if(modalVisible)return modalClose();
    if(u.tool!=='build'||u.kind!==PLAN_WAREHOUSE.kind)return g(ui('#buildingCards [data-kind="warehouseSmall"]'),'保管タブから小型倉庫を選びましょう。自由な位置や大型倉庫でも構いません。');
    if(u.pending?.x!==10||u.pending?.y!==9)return g(cell(10,9),'推奨位置に仮配置しましょう。');
    if(u.rotation!==0)return g(ui('#floatingActions button:nth-child(2)'),'搬出口を右向きにしましょう。');
    return g(ui('#floatingActions button:first-child'),'✓で建築を確定しましょう。');
   }
-  if(!q.w||selected==='ユニットの集積'&&(!stock(w,LIGHT)||!stock(w,HEAVY))){
+  if(!safeBuildMode(w)){
+   if(u.facilityId!==w.id)return modalVisible?modalClose():inspectMode(u)||g(focusBuilding(w),'倉庫を開き、搬送経路の接続前に出荷停止にしましょう。');
+   return g(ui(globalThis.document?.querySelector?.('.warehouse-mode-select .game-picker-options:not([hidden])')?'.warehouse-mode-select [data-value="paused"]':'.warehouse-mode-select'),'出荷方式を「出荷停止」にしましょう。');
+  }
+  if(modalVisible)return modalClose();
+  if(!q.w||selected==='ユニットの集積'&&(!receivedUnit(s,w,LIGHT)||!receivedUnit(s,w,HEAVY))){
    const guide=reference?routeGuide(f,u,PLAN_ROUTES.slice(0,4)):null;
    if(guide)return guide;
-   return g(focusBuilding(w),'軽装歩兵と重装歩兵の搬出口から、同じ倉庫の入力面に接続しましょう。倉庫内の両方の在庫も確認してください。');
+   return g(focusBuilding(w),'軽装歩兵と重装歩兵の搬出口から、同じ倉庫の入力面に接続しましょう。両方のカードが実際に搬入されるまで待ちましょう。');
   }
+  if(selected==='ユニットの集積')return g(null,'集積は達成済みです。次の目標を選びましょう。');
   if(q.unit)return g(null,q.rawBypass?'原料がカード用倉庫や区画へ流れないように接続を直しましょう。':selected+'は達成済みです。次の目標を選びましょう。');
   return reference&&unitTop?routeGuide(f,u,PLAN_ROUTES.slice(4,6))||g(focusBuilding(w),'倉庫から4枠の区画への接続を確認しましょう。'):g(groupFocus(q.g),'倉庫の搬出口を光っている4枠の区画へ接続しましょう。');
  }
  if(selected==='応急処置の出荷'||selected==='資材調達の出荷'){
-  const aid=selected==='応急処置の出荷';const done=aid?q.ag:q.mg&&q.ag&&groupKey(q.mg)!==groupKey(q.ag);
+  if(modalVisible)return modalClose();
+  const aid=selected==='応急処置の出荷';const done=aid?q.ag:q.mg&&(!q.ag||groupKey(q.mg)!==groupKey(q.ag));
   if(done)return g(null,selected+'は達成済みです。次の目標を選びましょう。');
-  const other=aid?q.mg:q.ag;const target=f.shippingGroups.filter(a=>a.length===1).find(a=>!other||groupKey(a)!==groupKey(other));
-  const referenceTarget=aid?'2':'3';
-  if(unitTop&&(target&&groupKey(target)===referenceTarget||!other)){const route=routeGuide(f,u,aid?PLAN_ROUTES.slice(6,8):PLAN_ROUTES.slice(8));if(route)return route;}
+  const other=aid?q.mg:q.ag;const referenceTarget=aid?'2':'3';
+  const choices=f.shippingGroups.filter(a=>a.length===1&&(!other||groupKey(a)!==groupKey(other)));
+  const target=choices.find(a=>groupKey(a)===referenceTarget)||choices[0];
+  if(!aid&&q.mg&&other&&groupKey(q.mg)===groupKey(other))return g(groupFocus(other),'応急処置と資材調達が同じ区画に届いています。資材調達の誤った接続を撤去し、別の2枠へつなぎましょう。');
+  if(unitTop&&target&&groupKey(target)===referenceTarget){const route=routeGuide(f,u,aid?PLAN_ROUTES.slice(6,8):PLAN_ROUTES.slice(8));if(route)return route;}
   return g(target?groupFocus(target):cell(11,11,2,2),`${aid?AID:MAT}の搬出口を、別の独立した2枠の区画に接続しましょう。`);
  }
  return g(null,'各目標の接続先と在庫を確認しましょう。');
 }
 function modeGuide(f,u,q,name,modalVisible){
- if(matches(q.w,name))return g(null,`${name}の指定ができました。確認して進みましょう。`);
+ if(matches(q.w,name))return q.valid?g(null,`${name}の指定ができました。確認して進みましょう。`):g(null,'倉庫の指定は完了しています。供給システムの区画・搬送経路・途中の倉庫の設定を確認しましょう。');
  if(u.inBattle)return changeScreen(u,modalVisible,'工業画面へ戻りましょう。');
  if(u.detailVisible)return detailClose();
  if(!q.w)return g(null,'共通の倉庫と搬送経路を確認しましょう。');
  if(u.facilityId!==q.w.id)return modalVisible?modalClose():inspectMode(u)||g(focusBuilding(q.w),'倉庫を開きましょう。');
  if(!u.warehouseNameDraft&&q.w.warehouseMode!=='name')return g(ui(globalThis.document?.querySelector?.('.warehouse-mode-select .game-picker-options:not([hidden])')?'.warehouse-mode-select [data-value="name"]':'.warehouse-mode-select'),'カード名で指定を選びましょう。');
+ if(!stock(q.w,name))return g(ui('.warehouse-stock-list'),`${name}が倉庫に搬入されるまで待ちましょう。`);
  if(!u.warehouseSelecting)return g(ui('.warehouse-name-pick'),'「カードを選択」を押しましょう。');
  return g(ui(`.warehouse-stock-item[data-warehouse-name="${name}"] .fcg-card`),`左側の${name}を選びましょう。`);
 }
@@ -94,7 +105,7 @@ export function supplyGuidance({step:st,ui:u,factory:f,battle:b,level,session:s,
  const k=st.check?.split(':')[2];
  if(!level&&['supplyBuild','lightMode','heavyMode','full','lightDeploy','heavyDeploy','heavySupply','supports','refill'].includes(k))return g(null,st.text);
  const q=supplyLayout(f);
- if(k==='supplyBuild')return buildGuide(f,b,u,q,selectedGoal,modalVisible);
+ if(k==='supplyBuild')return buildGuide(f,b,u,q,selectedGoal,modalVisible,s);
  if(k==='lightMode'||k==='heavyMode')return modeGuide(f,u,q,k==='lightMode'?LIGHT:HEAVY,modalVisible);
  if(k==='battle'&&!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ移動しましょう。');
  if(k==='full'||k==='supports'){
@@ -104,15 +115,30 @@ export function supplyGuidance({step:st,ui:u,factory:f,battle:b,level,session:s,
   const wrong=groups.flatMap(([group,name])=>slots(group).filter(i=>f.hand[i]&&itemName(f.hand[i])!==name));
   if(wrong.length)return cleanupGuide(f,b,u,modalVisible,wrong[0]);
   if(k==='supports'&&!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ戻りましょう。');
+  if(groups.every(([group,name])=>slots(group).every(i=>itemName(f.hand[i])===name)))return g(null,'必要な手札がそろいました。確認して次へ進みましょう。');
   return g(u.inBattle?ui('#combatHand'):null,'正しい区画にカードが補充されるまで待ちましょう。');
  }
  if(['lightDeploy','heavyDeploy','heavySupply'].includes(k)){
-  const name=k==='lightDeploy'?LIGHT:HEAVY;if(!matches(q.w,name))return modeGuide(f,u,q,name,modalVisible);
+  const name=k==='lightDeploy'?LIGHT:HEAVY;
+  if(!q.valid)return g(null,'供給システムの接続と出荷設定を確認しましょう。');
+  if(!matches(q.w,name))return modeGuide(f,u,q,name,modalVisible);
+  const cols=k==='lightDeploy'?[0,2,4]:[1,3];
+  const missing=cols.filter(c=>!(b.units[0][c][0]?.hp>0&&b.units[0][c][0].name===name));
+  const i=slots(q.g).find(i=>itemName(f.hand[i])===name)??-1;
+  if(k==='heavySupply'&&(i>=0||!missing.length))return g(null,'重装歩兵の供給を確認できました。前衛への配置は次の手順で行います。');
   if(!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ移動しましょう。');
   if(u.detailVisible)return detailClose();
-  const i=f.hand.findIndex(v=>itemName(v)===name);
-  if(i>=0)return g(hand(i),k==='lightDeploy'?'軽装歩兵を1・3・5列目の前衛へ配置しましょう。':'重装歩兵を2・4列目の前衛へ配置しましょう。');
-  const old=(s.assignment?.unit||[]).find(i=>f.hand[i]&&itemName(f.hand[i])!==name);
+  if(k!=='heavySupply'&&!missing.length){
+   if(k==='lightDeploy'){
+    const groups=[[q.ag,AID],[q.mg,MAT]];
+    const wrong=groups.flatMap(([group,n])=>slots(group).filter(i=>f.hand[i]&&itemName(f.hand[i])!==n));
+    if(wrong.length)return cleanupGuide(f,b,u,modalVisible,wrong[0]);
+    if(groups.some(([group,n])=>slots(group).some(i=>itemName(f.hand[i])!==n)))return g(ui('#combatHand'),'前衛の配置は完了です。応急処置と資材調達が2枚ずつ補充されるまで待ちましょう。');
+   }
+   return g(null,'前衛の配置と供給条件を確認できました。次へ進みましょう。');
+  }
+  if(k!=='heavySupply'&&i>=0)return g(hand(i),`${name}を${missing.map(c=>c+1).join('・')}列目の空いている前衛へ配置しましょう。`);
+  const old=slots(q.g).find(i=>f.hand[i]&&itemName(f.hand[i])!==name);
   if(old!==undefined)return cleanupGuide(f,b,u,modalVisible,old);
   return g(ui('#combatHand'),'倉庫から必要な歩兵が出荷されるまで待ちましょう。');
  }

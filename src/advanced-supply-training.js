@@ -2,7 +2,7 @@
 import {itemName,buildingAt} from './engine.js';
 import {PLAN_ROUTES,isFixedUpstream} from './advanced-supply-plan.js';
 export {supplyGuidance} from './advanced-supply-guidance.js';
-import {supplyLayout,warehouse,stock,slots,groupKey} from './advanced-supply-layout.js';
+import {supplyLayout,warehouse,stock,slots,groupKey,receivedUnit,safeBuildMode} from './advanced-supply-layout.js';
 export {prepareSupply,INITIAL_BUILDINGS,PLAN_WAREHOUSE,PLAN_ROUTES,PLAN_GROUPS} from './advanced-supply-plan.js';
 export {supplyLayout} from './advanced-supply-layout.js';
 import {deploy} from './battle.js';
@@ -16,18 +16,18 @@ export const SUPPLY_STEPS=[
  a(3,'ユニット4枠、応急処置2枠、資材調達2枠に分けましょう。区画の位置は自由です。',cell(11,11,2,2)),
  a(4,'軽装歩兵と重装歩兵は同じ倉庫に集め、必要に応じて出荷対象を切り替えられるようにしましょう。'),
  a(5,'作業順や配置は自由です。操作ガイドと完成図は必要に応じて使えます。'),
- a(6,'供給システムを構築しましょう。手札が詰まったら戦闘画面でカードを使って整理できます。',null,'observe','supplyBuild'),
+ a(6,'供給システムを構築しましょう。倉庫は搬送経路をつなぐ前に出荷停止にしてください。手札が詰まったら戦闘画面でカードを使って整理できます。',null,'observe','supplyBuild'),
  a(7,'倉庫を軽装歩兵のカード名指定に変更しましょう。',null,'observe','lightMode'),
- a(8,'軽装歩兵4枚・応急処置2枚・資材調達2枚がそれぞれの区画に届くまで観察しましょう。',null,'observe','full'),
+ a(8,'軽装歩兵4枚・応急処置2枚・資材調達2枚が専用区画に届くまで待ちましょう。設定変更前に手札やベルトに出た不要なカードは、戦闘画面で使って順次整理してください。',null,'observe','full'),
  a(9,'供給システムが完成しました。演習用に戦場だけを初期化します。工場と手札はそのままです。'),
  a(10,'戦闘画面へ移動してください。',ui('#battleButton'),'act','battle'),
- a(11,'1・3・5列目の前衛に軽装歩兵を配置しましょう。',null,'observe','lightDeploy'),
+ a(11,'1・3・5列目の前衛に軽装歩兵を配置し、応急処置と資材調達を2枚ずつ確保しましょう。倉庫は軽装歩兵指定のままにします。',null,'observe','lightDeploy'),
  a(12,'準備完了です。戦闘を開始しましょう。'),
  a(13,'野戦指揮官3体を撃破するまで観察しましょう。',null,'observe','firstWin'),
  a(14,'2・4列目に敵の軽装歩兵が現れました。今度は重装歩兵を供給しましょう。'),
  a(15,'倉庫を重装歩兵のカード名指定へ変更してください。生産ラインはそのまま使えます。',null,'observe','heavyMode'),
  a(16,'余った軽装歩兵は後衛などに配置し、重装歩兵を受け取りましょう。2・4列目の前衛は空けておきましょう。',null,'observe','heavySupply'),
- a(17,'重装歩兵を2・4列目の前衛に配置しましょう。',null,'observe','heavyDeploy'),
+ a(17,'重装歩兵を2・4列目の前衛に配置しましょう。倉庫は重装歩兵指定のままにします。',null,'observe','heavyDeploy'),
  a(18,'ユニットを切り替えても補助カードは独立して供給されます。応急処置と資材調達を手札に確保しましょう。',null,'observe','supports'),
  a(19,'戦闘を再開します。味方が負傷したら一度停止します。'),
  a(20,'重装歩兵が負傷するまで観察し、応急処置で実際に回復させましょう。',null,'observe','heal'),
@@ -35,34 +35,33 @@ export const SUPPLY_STEPS=[
  a(22,'戦闘を再開し、残った敵を撃破しましょう。必要なら応急処置を使ってください。',null,'observe','win'),
  a(23,'供給管理の総合演習クリア！出荷先・出荷内容・出荷タイミングを使い分けましょう。')
 ];
-export const createSupplySession=()=>({warehouseId:null,assignment:null,healed:false,materialUsed:false,aidSlot:null,materialSlot:null,aidRefill:false,materialRefill:false,lastHP:{},pausedForHeal:false,failed:false,stage:0,cleanup:{}});
+export const createSupplySession=()=>({warehouseId:null,assignment:null,healed:false,materialUsed:false,aidSlot:null,materialSlot:null,aidRefill:false,materialRefill:false,lastHP:{},pausedForHeal:false,failed:false,stage:0,cleanup:{},received:{}});
 const match=(w,name)=>w?.warehouseMode==='name'&&w.warehouseFilter===name;
 const alive=(b,team,c,r=0)=>b.units[team][c][r]?.hp>0;
 const front=(b,cols,name)=>cols.every(c=>alive(b,0,c)&&b.units[0][c][0].name===name);
 const dead=(b,cols)=>cols.every(c=>!alive(b,1,c));
-function current(f,s){const q=supplyLayout(f);if(q.valid){s.warehouseId=q.w.id;s.assignment={unit:slots(q.g),aid:slots(q.ag),material:slots(q.mg)};}return q;}
-const full=(f,s,name)=>s.assignment&&[['unit',name],['aid',AID],['material',MAT]].every(([k,n])=>s.assignment[k].every(i=>itemName(f.hand[i])===n));
-const supportFull=(f,s)=>s.assignment&&[['aid',AID],['material',MAT]].every(([k,n])=>s.assignment[k].every(i=>itemName(f.hand[i])===n));
+export function observeSupplyStock(f,s){
+ const history=s.received??(s.received={});
+ for(const w of f.buildings.filter(warehouse)){const seen=history[w.id]??(history[w.id]={});for(const name of [LIGHT,HEAVY])if(stock(w,name))seen[name]=true;}
+}
+function current(f,s){observeSupplyStock(f,s);const q=supplyLayout(f);if(q.valid){s.warehouseId=q.w.id;s.assignment={unit:slots(q.g),aid:slots(q.ag),material:slots(q.mg)};}return q;}
 export function supplyPulse(f,b,u,s){
+ observeSupplyStock(f,s);
  // During a scripted pause, normal 10-second debris clearance uses elapsed factory time.
  for(const [id,at] of Object.entries(s.cleanup)){if(f.tick<at)continue;for(let c=0;c<5;c++)for(let r=0;r<2;r++)if(b.units[0][c][r]?.id===Number(id)&&b.units[0][c][r].hp<=0)b.units[0][c][r]=null;delete s.cleanup[id];}
  for(const c of SECOND){const v=b.units[0][c][0];if(v)s.lastHP[c]=v.hp;}
  if(s.assignment){if(s.aidSlot!==null&&itemName(f.hand[s.aidSlot])===AID)s.aidRefill=true;if(s.materialSlot!==null&&itemName(f.hand[s.materialSlot])===MAT)s.materialRefill=true;}
  if(s.stage===2&&!s.pausedForHeal&&SECOND.some(c=>{const v=b.units[0][c][0];return v&&v.maxHP-v.hp>=50;}))s.pausedForHeal=true;
 }
-export function supplyReady(f,check,u,b,s){const k=check.split(':')[2];const q=current(f,s);switch(k){
- case 'supplyBuild':return q.valid&&stock(q.w,LIGHT)&&stock(q.w,HEAVY);
+export function supplyReady(f,check,u,b,s){const k=check.split(':')[2];const q=current(f,s);
+ const tasks=supplyTasks({check},f,s,b,u,q);if(tasks.length)return tasks.every(t=>t.done);
+ switch(k){
  case 'lightMode':return q.valid&&match(q.w,LIGHT);
- case 'full':return q.valid&&match(q.w,LIGHT)&&full(f,s,LIGHT);
  case 'battle':return u.inBattle;
- case 'lightDeploy':return q.valid&&match(q.w,LIGHT)&&front(b,FIRST,LIGHT)&&supportFull(f,s)&&u.inBattle;
  case 'firstWin':return dead(b,FIRST);
  case 'heavyMode':return q.valid&&match(q.w,HEAVY);
  case 'heavySupply':return q.valid&&match(q.w,HEAVY)&&(s.assignment.unit.some(i=>itemName(f.hand[i])===HEAVY)||front(b,SECOND,HEAVY));
- case 'heavyDeploy':return q.valid&&match(q.w,HEAVY)&&front(b,SECOND,HEAVY)&&u.inBattle;
- case 'supports':return q.valid&&supportFull(f,s)&&u.inBattle;
  case 'heal':return s.healed;
- case 'refill':return s.healed&&s.materialUsed&&s.aidRefill&&s.materialRefill;
  case 'win':return !s.failed&&dead(b,SECOND)&&front(b,SECOND,HEAVY);
  default:return false;
 }}
@@ -82,16 +81,34 @@ export function supplyCommand(st,type,p,f,b){const n=Number(st.id.slice(-2));
  if(type==='SELECT_RECIPE')return '生産レシピは設定済みです。搬送経路を設計しましょう。';
  if(type==='BUILD_FACILITY'&&!p.kind.startsWith('warehouse'))return '今回は倉庫と搬送経路を構築します。';
  if(n>=9&&['BUILD_FACILITY','REMOVE_AT','PLACE_BELT','SET_SHIPPING_GROUPS'].includes(type))return '完成した供給ラインを維持して、倉庫の出荷条件を切り替えましょう。';
- if(type==='DEPLOY_UNIT'&&n>=10&&p.row===0){const target=FIRST.includes(p.column)?LIGHT:HEAVY;if(itemName(f.hand[p.slot])!==target||SECOND.includes(p.column)&&n<14)return '演習で使う前衛を空けておきましょう。';}
+ if(type==='DEPLOY_UNIT'&&n>=10&&p.row===0){const target=FIRST.includes(p.column)?LIGHT:HEAVY;if(itemName(f.hand[p.slot])!==target||SECOND.includes(p.column)&&n<17)return '演習で使う前衛を空けておきましょう。';}
  if(type==='SELF_DESTRUCT'&&n>=10&&p.row===0)return '演習で使用する前衛は自壊できません。';
  return null;
 }
 const task=(name,children)=>({name,done:children.every(c=>c.done),children});
 const ch=(label,done)=>({label,done:!!done});
-export function supplyTasks(st,f,s,b){const q=supplyLayout(f),k=st.check?.split(':')[2];if(k==='supplyBuild')return [task('出荷区画の分割',[ch('4枠・2枠・2枠',q.partition)]),task('ユニットの集積',[ch('同じ倉庫へ接続',q.w),ch('軽装歩兵の在庫',q.w&&stock(q.w,LIGHT)),ch('重装歩兵の在庫',q.w&&stock(q.w,HEAVY))]),task('ユニットの出荷',[ch('4枠へ接続',q.unit),ch('原料の誤搬入なし',!q.rawBypass)]),task('応急処置の出荷',[ch('専用2枠へ接続',q.ag)]),task('資材調達の出荷',[ch('別の専用2枠へ接続',q.mg&&q.ag&&groupKey(q.ag)!==groupKey(q.mg))])];
- if(k==='full'||k==='supports'){const groups=k==='full'?[[q.g,LIGHT],[q.ag,AID],[q.mg,MAT]]:[[q.ag,AID],[q.mg,MAT]];return groups.map(([group,name])=>task(name,[ch('区画の接続',!!group),ch(`手札 ${group?slots(group).filter(i=>itemName(f.hand[i])===name).length:0}/${group?slots(group).length:name===LIGHT?4:2}`,!!group&&slots(group).every(i=>itemName(f.hand[i])===name))]));}
- if(k==='lightDeploy'||k==='heavyDeploy')return [task('前衛を配置',(k==='lightDeploy'?FIRST:SECOND).map(c=>ch(`${c+1}列目`,alive(b,0,c)&&b.units[0][c][0].name===(k==='lightDeploy'?LIGHT:HEAVY))))];
- if(k==='refill')return [task('応急処置',[ch('HP回復',s.healed),ch('再補充',s.aidRefill)]),task('資材調達',[ch('使用',s.materialUsed),ch('再補充',s.materialRefill)])];return [];}
+// One source of truth for every required checklist condition. History belongs to a warehouse ID;
+// the current graph must still connect the relevant producers to that warehouse.
+export function supplyTasks(st,f,s,b,u={},q=supplyLayout(f)){
+ const k=st.check?.split(':')[2];
+ const config=(name,screen=false)=>task('供給設定・画面',[ch('供給システムの接続',q.valid),...(name?[ch('倉庫：'+name+'指定',match(q.w,name))]:[]),...(screen?[ch('戦闘画面を開く',u.inBattle)]:[])]);
+ const cardTask=(group,name,count)=>task(name,[ch('区画の接続',!!group),ch(`手札 ${group?slots(group).filter(i=>itemName(f.hand[i])===name).length:0}/${count}`,!!group&&slots(group).length===count&&slots(group).every(i=>itemName(f.hand[i])===name))]);
+ const supports=()=>[cardTask(q.ag,AID,2),cardTask(q.mg,MAT,2)];
+ if(k==='supplyBuild')return [
+  task('出荷区画の分割',[ch('4枠・2枠・2枠',q.partition)]),
+  task('ユニットの集積',[ch('同じ倉庫へ接続',q.w),ch('出荷停止（または軽装歩兵指定）',safeBuildMode(q.w)),ch('軽装歩兵の搬入実績',receivedUnit(s,q.w,LIGHT)),ch('重装歩兵の搬入実績',receivedUnit(s,q.w,HEAVY))]),
+  task('ユニットの出荷',[ch('4枠へ接続',q.unit),ch('原料の誤搬入なし',!q.rawBypass)]),
+  task('応急処置の出荷',[ch('専用2枠へ接続',q.ag)]),
+  task('資材調達の出荷',[ch('別の専用2枠へ接続',q.mg&&(!q.ag||groupKey(q.ag)!==groupKey(q.mg)))])];
+ if(k==='full')return [config(LIGHT),cardTask(q.g,LIGHT,4),...supports()];
+ if(k==='supports')return [config(null,true),...supports()];
+ if(k==='lightDeploy'||k==='heavyDeploy'){
+  const name=k==='lightDeploy'?LIGHT:HEAVY,cols=k==='lightDeploy'?FIRST:SECOND;
+  return [task('前衛を配置',cols.map(c=>ch(`${c+1}列目`,alive(b,0,c)&&b.units[0][c][0].name===name))),config(name,true),...(k==='lightDeploy'?supports():[])];
+ }
+ if(k==='refill')return [task('応急処置',[ch('HP回復',s.healed),ch('再補充',s.aidRefill)]),task('資材調達',[ch('使用',s.materialUsed),ch('再補充',s.materialRefill)])];
+ return [];
+}
 export const supplyGhosts=()=>({buildings:[{x:10,y:9,w:1,h:1,label:'倉庫'}],routes:PLAN_ROUTES});
 // Pause only the scripted battles; factories continue running during all explanations.
 export function supplyControl(st,f,b,s){
@@ -103,10 +120,12 @@ export function supplyControl(st,f,b,s){
 }
 export const snapshotSupply=s=>JSON.parse(JSON.stringify(s));
 export const restoreSupply=s=>({...JSON.parse(JSON.stringify(s)),failed:false});
-export function supplyFeedback(f,st,ready){
+export function supplyFeedback(f,st,ready,b,s,u){
  if(ready)return '';
  const k=st.check?.split(':')[2];
  if(k==='supplyBuild'&&supplyLayout(f).rawBypass)return '原料の搬送路がカード用の区画・倉庫に接続されています。完成カードの搬送路と分離しましょう。';
- if(['supplyBuild','full','heavySupply','heavyDeploy'].includes(k)&&f.hand.every(Boolean))return '手札が満杯です。戦闘画面でカードを使って空けましょう。不要な後衛は自壊できます。';
+ if(k==='full'&&f.hand.every(Boolean))return '設定変更前に搬出されたカードはベルトにも残ります。不要なカードを繰り返し使い、空きを作りましょう。';
+ if(['heavySupply','heavyDeploy'].includes(k)&&f.hand.every(Boolean))return '手札が満杯です。不要なカードを使用し、不要な後衛は自壊して空きを作れます。';
+ if(s&&b){const pending=supplyTasks(st,f,s,b,u).find(t=>!t.done);if(pending){const child=pending.children.find(c=>!c.done);return `未達成：${pending.name}${child?'／'+child.label:''}`;}}
  return '';
 }

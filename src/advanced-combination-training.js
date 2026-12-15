@@ -27,7 +27,7 @@ export const COMBINATION_STEPS=[
  a(9,'異なる種類の強化は併用できます。強化を付与する順番は自由です。'),
  a(10,'実践用の重装歩兵と自走砲の生産ラインを用意しています。原料・加工工程は完成済みです。',cell(11,7,3,3)),
  a(11,'重装歩兵には攻撃＋耐久、自走砲には攻撃＋装填を付与します。出荷区画は上下4枠ずつに分割済みです。'),
- a(12,'強化ラインを自由に建築しましょう。必要な強化を持つカードを手札へ出荷してください。3種類の強化は任意です。',null,'observe','comboBuild'),
+ a(12,'強化ラインを自由に建築しましょう。同じカードが必要な強化モジュールをすべて通る経路を作り、手札へ出荷してください。3種類の強化は任意です。',null,'observe','comboBuild'),
  a(13,'両方の強化カードが手札に届きました。供給を確認してから進みましょう。',null,'observe','both'),
  a(14,'3種類すべてを併用することもできます。指定以外の強化を追加しても構いません。'),
  a(15,'戦闘画面へ移動しましょう。手札整理用に配置したユニットは、比較条件をそろえるため撤収します。',ui('#battleButton'),'act','battle'),
@@ -58,7 +58,6 @@ function paths(f,source,mods=[],seen=new Set()){
 const recipe={ [HEAVY]:'card_3_infantry',[ART]:'card_4_vehicle'};
 function plan(f,name){return paths(f,f.buildings.find(b=>b.recipe===recipe[name]));}
 function valid(f,name){return plan(f,name).some(p=>need[name].every(m=>p.mods.includes(m)));}
-const readyBoth=f=>[HEAVY,ART].every(name=>valid(f,name)&&hand(f,name)>=0);
 const living=(b,team,row)=>b.units[team][2][row]?.hp>0;
 export function combinationReady(f,check,u,b,s){switch(check.split(':')[2]){
  case 'singleDetail':case 'duplicateDetail':return u.detailVisible&&exact(u.detailItem,['attack']);
@@ -67,7 +66,7 @@ export function combinationReady(f,check,u,b,s){switch(check.split(':')[2]){
  case 'mixedBuild':return second(f)?.kind==='moduleHP'&&second(f)?.rotation===0;
  case 'mixedStock':return stock(f,['attack','hp']);
  case 'mixedDetail':return u.detailVisible&&exact(u.detailItem,['attack','hp']);
- case 'comboBuild':case 'both':return readyBoth(f);
+ case 'comboBuild':case 'both':return combinationTasks({id:'C-02-12'},f).filter(t=>!t.optional).every(t=>t.done);
  case 'battle':return u.inBattle;
  case 'heavyDeploy':return living(b,0,0)&&has(b.units[0][2][0],HEAVY,need[HEAVY]);
  case 'artDeploy':return living(b,0,1)&&has(b.units[0][2][1],ART,need[ART]);
@@ -114,7 +113,7 @@ export function combinationCommand(st,type,p,f,b){const i=n(st),at=p.x===EXP_SEC
 }
 export function combinationTasks(st,f){if(n(st)!==12)return [];
  const task=(name,children)=>({name,children,done:children.every(c=>c.done)});
- return [...[HEAVY,ART].map(name=>task(name+'の強化ライン',[...need[name].map(m=>({label:names[m]+'強化',done:plan(f,name).some(p=>p.mods.includes(m))})),{label:'必要な強化を持つカードを出荷',done:valid(f,name)&&hand(f,name)>=0}])),{...task('追加課題（任意）',[{label:'3種類の強化を持つカードを出荷',done:f.hand.some(v=>[HEAVY,ART].includes(itemName(v))&&['attack','hp','reload'].every(m=>itemMods(v).includes(m)))}]),optional:true}];
+ return [...[HEAVY,ART].map(name=>task(name+'の強化ライン',[...need[name].map(m=>({label:names[m]+'強化',done:plan(f,name).some(p=>p.mods.includes(m))})),{label:'同じカードが必要な強化をすべて通る経路',done:valid(f,name)},{label:'必要な強化を持つカードを出荷',done:hand(f,name)>=0}])),{...task('追加課題（任意）',[{label:'3種類の強化を持つカードを出荷',done:f.shipped.some(v=>[HEAVY,ART].includes(itemName(v))&&['attack','hp','reload'].every(m=>itemMods(v).includes(m)))}]),optional:true}];
 }
 export function combinationGhosts(){return {buildings:PLAN_MODULES.map(m=>({...m,w:1,h:1})),routes:COMBINATION_ROUTES};}
 const blockedHand=f=>[HEAVY,ART].some(name=>hand(f,name)<0)&&[f.hand.slice(0,4),f.hand.slice(4)].some(group=>group.every(Boolean));
@@ -145,6 +144,7 @@ export function combinationGuidance({step:st,ui:u,factory:f,modalVisible,level,s
   if(selectedGoal?.startsWith('追加課題'))return g(null,'どちらかのラインに残り1種類のモジュールを直列に追加しましょう。既存の手札は変化しないので、必要なら通常の配置で整理してください。');
   const name=selectedGoal?.startsWith(ART)?ART:HEAVY,art=name===ART;
   if(valid(f,name))return hand(f,name)>=0?g(null,`${name}は達成済みです。次の目標を選びましょう。`):blockedHand(f)?g(ui('#battleButton'),'経路は完成しています。不要な手札を整理しましょう。'):g(cell(11,11,2,2),'強化済みカードが実際に届くまで待ちましょう。');
+  if(need[name].every(m=>plan(f,name).some(p=>p.mods.includes(m))))return g(null,'強化が別々の経路にあります。同じカードが必要な強化をすべて通るように接続し直しましょう。');
   const recommended=PLAN_MODULES.slice(art?0:2,art?2:4),routes=COMBINATION_ROUTES.slice(art?0:5,art?5:10);
   // Only give exact reference directions when the proposed cells are still compatible.
   const compatible=recommended.every(m=>{const z=buildingAt(f,m.x,m.y);return !z||z.kind===m.kind&&z.rotation===m.rotation;});
