@@ -867,7 +867,7 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 #trainingOverlay[data-assembly="1"] .training-head #trainingCount{font-size:10px;min-width:0}
 
 /* A-02: a single bottom-edge disclosure, no duplicate blueprint preview. */
-#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] .training-actions,#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingFeedback{display:none!important}
+#trainingOverlay[data-assembly="1"][data-panel-mode="mini"] #trainingFeedback{display:none!important}
 .training-task-recipe{font-size:10px;color:#bbd6de;font-weight:normal;display:block;flex:1}
 #trainingOverlay[data-assembly="1"] .training-task button{flex-wrap:wrap}
 
@@ -896,3 +896,18 @@ body{padding-bottom:0!important}.workarea{padding:3px!important}.board-scroll{he
 .warehouse-stock-grid .warehouse-stock-item.selectable{border-color:#d9bd78;background:#514732;box-shadow:inset 0 0 0 1px #d9bd78}
 .warehouse-name-pick{width:100%;padding:7px;border:1px solid #7297a8;border-radius:6px;background:#315568;color:#e3edf3}
 .warehouse-name-pick[aria-pressed="true"]{background:#554a30;border-color:#e3c17d;color:#ffe19a}
+
+/* Alpha 3.12: scroll the content, never the primary action. Percent heights
+   follow the virtual landscape viewport rather than the physical phone orientation. */
+#trainingOverlay{max-height:min(65%,290px)}
+#trainingOverlay[data-assembly="1"]{max-height:min(70%,290px)}
+#trainingBody{flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#trainingOverlay #trainingDescription,#trainingOverlay #trainingVisual,#trainingOverlay #trainingHelp:not([hidden]),#trainingOverlay #trainingTasks{max-height:none;overflow:visible}
+#trainingOverlay .training-actions{flex:0 0 auto;justify-content:flex-end;gap:6px;padding-top:5px;border-top:1px solid #456574;margin-top:3px}
+#trainingOverlay .training-actions:has(> #trainingHint[hidden]):has(> #trainingNext[hidden]){display:none}
+#trainingOverlay .training-actions button{min-height:32px;touch-action:manipulation}
+#trainingOverlay #trainingNext:not([hidden]):not(:disabled){background:#285b50;border-color:#78c5ba;color:#f0fff9;font-weight:700}
+#trainingOverlay[data-panel-mode="mini"] #trainingHint{display:none!important}
+#trainingOverlay[data-panel-mode="mini"] .training-actions:has(> #trainingNext[hidden]){display:none!important}
+#trainingOverlay[data-panel-mode="mini"] #trainingNext:not([hidden]){width:100%}
+#gameViewport:has(#uiOverlay:not([hidden])) #trainingOverlay:not([hidden]){max-height:min(70%,290px)}

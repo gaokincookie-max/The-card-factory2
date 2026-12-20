@@ -99,22 +99,27 @@ function cleanupGuide(f,b,u,modalVisible,index){
  if(u.supportPending){const ally=b.units[0].flat().find(v=>v?.hp>0);return ally?g({type:'battle',team:0,col:ally.column,row:ally.row},'味方を選んで応急処置を使用しましょう。'):g(null,'対象選択を解除し、先に歩兵を配置しましょう。');}
  if(name===AID)return g(hand(index),'応急処置を味方に使いましょう。');
  if(name===MAT)return g(hand(index),'資材調達を使いましょう。');
- return g(hand(index),'不要な歩兵を空いている後衛などに配置しましょう。満員なら不要な後衛を自壊し、撤去を待てます。');
+ const empty=b.units[0].findIndex(col=>!col[1]);
+ if(empty>=0)return g(hand(index),`不要な${name}を${empty+1}列目の後衛へ配置し、手札を空けましょう。ベルトに残った旧カードも順次整理してください。`);
+ const old=b.units[0].findIndex(col=>col[1]?.hp>0);
+ if(old>=0)return g({type:'battle',team:0,col:old,row:1},'後衛が満員です。不要な後衛の詳細から自壊し、残骸の撤去（10秒）を待ちましょう。');
+ return g(null,'残骸の撤去（10秒）を待ってから、空いた後衛へ配置しましょう。');
 }
 export function supplyGuidance({step:st,ui:u,factory:f,battle:b,level,session:s,selectedGoal,modalVisible}){
  const k=st.check?.split(':')[2];
- if(!level&&['supplyBuild','lightMode','heavyMode','full','lightDeploy','heavyDeploy','heavySupply','supports','refill'].includes(k))return g(null,st.text);
+ if(!level&&['supplyBuild','lightMode','heavyMode','full','lightDeploy','lightSupports','heavyDeploy','heavySupply','supports','refill'].includes(k))return g(null,st.text);
  const q=supplyLayout(f);
  if(k==='supplyBuild')return buildGuide(f,b,u,q,selectedGoal,modalVisible,s);
  if(k==='lightMode'||k==='heavyMode')return modeGuide(f,u,q,k==='lightMode'?LIGHT:HEAVY,modalVisible);
  if(k==='battle'&&!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ移動しましょう。');
- if(k==='full'||k==='supports'){
+ if(k==='full'||k==='supports'||k==='lightSupports'){
   if(!q.valid)return g(null,'区画と倉庫の接続・設定を確認しましょう。');
-  if(k==='full'&&!matches(q.w,LIGHT))return modeGuide(f,u,q,LIGHT,modalVisible);
+  const mode=k==='supports'?HEAVY:LIGHT;
+  if(!matches(q.w,mode))return modeGuide(f,u,q,mode,modalVisible);
   const groups=k==='full'?[[q.g,LIGHT],[q.ag,AID],[q.mg,MAT]]:[[q.ag,AID],[q.mg,MAT]];
   const wrong=groups.flatMap(([group,name])=>slots(group).filter(i=>f.hand[i]&&itemName(f.hand[i])!==name));
   if(wrong.length)return cleanupGuide(f,b,u,modalVisible,wrong[0]);
-  if(k==='supports'&&!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ戻りましょう。');
+  if(k!=='full'&&!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ戻りましょう。');
   if(groups.every(([group,name])=>slots(group).every(i=>itemName(f.hand[i])===name)))return g(null,'必要な手札がそろいました。確認して次へ進みましょう。');
   return g(u.inBattle?ui('#combatHand'):null,'正しい区画にカードが補充されるまで待ちましょう。');
  }
@@ -125,16 +130,10 @@ export function supplyGuidance({step:st,ui:u,factory:f,battle:b,level,session:s,
   const cols=k==='lightDeploy'?[0,2,4]:[1,3];
   const missing=cols.filter(c=>!(b.units[0][c][0]?.hp>0&&b.units[0][c][0].name===name));
   const i=slots(q.g).find(i=>itemName(f.hand[i])===name)??-1;
-  if(k==='heavySupply'&&(i>=0||!missing.length))return g(null,'重装歩兵の供給を確認できました。前衛への配置は次の手順で行います。');
+  if(k==='heavySupply'&&i>=0)return g(null,'重装歩兵の供給を確認できました。前衛への配置は次の手順で行います。');
   if(!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面へ移動しましょう。');
   if(u.detailVisible)return detailClose();
   if(k!=='heavySupply'&&!missing.length){
-   if(k==='lightDeploy'){
-    const groups=[[q.ag,AID],[q.mg,MAT]];
-    const wrong=groups.flatMap(([group,n])=>slots(group).filter(i=>f.hand[i]&&itemName(f.hand[i])!==n));
-    if(wrong.length)return cleanupGuide(f,b,u,modalVisible,wrong[0]);
-    if(groups.some(([group,n])=>slots(group).some(i=>itemName(f.hand[i])!==n)))return g(ui('#combatHand'),'前衛の配置は完了です。応急処置と資材調達が2枚ずつ補充されるまで待ちましょう。');
-   }
    return g(null,'前衛の配置と供給条件を確認できました。次へ進みましょう。');
   }
   if(k!=='heavySupply'&&i>=0)return g(hand(i),`${name}を${missing.map(c=>c+1).join('・')}列目の空いている前衛へ配置しましょう。`);
@@ -149,6 +148,7 @@ export function supplyGuidance({step:st,ui:u,factory:f,battle:b,level,session:s,
   if(u.supportPending){const c=[1,3].find(c=>b.units[0][c][0]?.hp<b.units[0][c][0]?.maxHP);return g(front(c??1),'負傷した重装歩兵をタップしましょう。');}
   return g(hand(f.hand.findIndex(v=>itemName(v)===AID)),'応急処置を戦場中央へドラッグして対象を選びましょう。');
  }
+ if(k==='refill'&&s.materialUsed)return g(null,s.aidRefill&&s.materialRefill?'両方の再補充を確認できました。次へ進みましょう。':`専用区画への再補充を待ちましょう。${!s.aidRefill?'応急処置 ':''}${!s.materialRefill?'資材調達':''}`);
  if(k==='refill'&&!s.materialUsed){if(!u.inBattle)return changeScreen(u,modalVisible,'戦闘画面に戻りましょう。');return g(hand(f.hand.findIndex(v=>itemName(v)===MAT)),'資材調達を使いましょう。');}
  return null;
 }

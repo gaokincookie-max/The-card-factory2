@@ -11,7 +11,7 @@ const LIGHT='軽装歩兵',HEAVY='重装歩兵',AID='応急処置',MAT='資材�
 const FIRST=[0,2,4],SECOND=[1,3];
 const a=(n,text,focus=null,kind='next',check=null)=>S(`B-03-${String(n).padStart(2,'0')}`,1,text,focus,kind,check&&`advanced:supply:${check}`);
 export const SUPPLY_STEPS=[
- a(1,'今回は供給管理の総合演習です。出荷区画と倉庫を組み合わせましょう。'),
+ a(1,'今回は供給管理の総合演習です。倉庫から軽装歩兵・重装歩兵を切り替え、別々の区画から補助カードを継続供給して2回戦います。'),
  a(2,'4種類のカードの生産ラインは完成済みです。完成カードの搬送先はまだ接続されていません。'),
  a(3,'ユニット4枠、応急処置2枠、資材調達2枠に分けましょう。区画の位置は自由です。',cell(11,11,2,2)),
  a(4,'軽装歩兵と重装歩兵は同じ倉庫に集め、必要に応じて出荷対象を切り替えられるようにしましょう。'),
@@ -21,21 +21,22 @@ export const SUPPLY_STEPS=[
  a(8,'軽装歩兵4枚・応急処置2枚・資材調達2枚が専用区画に届くまで待ちましょう。設定変更前に手札やベルトに出た不要なカードは、戦闘画面で使って順次整理してください。',null,'observe','full'),
  a(9,'供給システムが完成しました。演習用に戦場だけを初期化します。工場と手札はそのままです。'),
  a(10,'戦闘画面へ移動してください。',ui('#battleButton'),'act','battle'),
- a(11,'1・3・5列目の前衛に軽装歩兵を配置し、応急処置と資材調達を2枚ずつ確保しましょう。倉庫は軽装歩兵指定のままにします。',null,'observe','lightDeploy'),
+ a(11,'1・3・5列目の前衛に軽装歩兵を1体ずつ配置しましょう。倉庫は軽装歩兵指定のままにします。',null,'observe','lightDeploy'),
+ S('B-03-11a',1,'次に応急処置と資材調達を2枚ずつ確保しましょう。後の戦闘で使用するので、今は手札に残してください。',null,'observe','advanced:supply:lightSupports'),
  a(12,'準備完了です。戦闘を開始しましょう。'),
  a(13,'野戦指揮官3体を撃破するまで観察しましょう。',null,'observe','firstWin'),
  a(14,'2・4列目に敵の軽装歩兵が現れました。今度は重装歩兵を供給しましょう。'),
  a(15,'倉庫を重装歩兵のカード名指定へ変更してください。生産ラインはそのまま使えます。',null,'observe','heavyMode'),
- a(16,'余った軽装歩兵は後衛などに配置し、重装歩兵を受け取りましょう。2・4列目の前衛は空けておきましょう。',null,'observe','heavySupply'),
+ a(16,'出荷指定を変えても、手札やベルトの軽装歩兵は残ります。空き後衛に配置してユニット枠を空け、重装歩兵を1枚受け取りましょう。後衛が満員なら不要な後衛を自壊し、10秒待ちます。2・4列目の前衛は空けておきます。',null,'observe','heavySupply'),
  a(17,'重装歩兵を2・4列目の前衛に配置しましょう。倉庫は重装歩兵指定のままにします。',null,'observe','heavyDeploy'),
  a(18,'ユニットを切り替えても補助カードは独立して供給されます。応急処置と資材調達を手札に確保しましょう。',null,'observe','supports'),
  a(19,'戦闘を再開します。味方が負傷したら一度停止します。'),
  a(20,'重装歩兵が負傷するまで観察し、応急処置で実際に回復させましょう。',null,'observe','heal'),
- a(21,'資材調達を使い、使用した補助カードが専用区画から再補充されることを確認しましょう。',null,'observe','refill'),
+ a(21,'資材調達を1枚使いましょう。応急処置と資材調達がそれぞれ専用2枠のどこかに再補充されれば達成です。',null,'observe','refill'),
  a(22,'戦闘を再開し、残った敵を撃破しましょう。必要なら応急処置を使ってください。',null,'observe','win'),
  a(23,'供給管理の総合演習クリア！出荷先・出荷内容・出荷タイミングを使い分けましょう。')
 ];
-export const createSupplySession=()=>({warehouseId:null,assignment:null,healed:false,materialUsed:false,aidSlot:null,materialSlot:null,aidRefill:false,materialRefill:false,lastHP:{},pausedForHeal:false,failed:false,stage:0,cleanup:{},received:{}});
+export const createSupplySession=()=>({warehouseId:null,assignment:null,healed:false,materialUsed:false,aidSlot:null,materialSlot:null,aidRemaining:null,materialRemaining:null,aidRefill:false,materialRefill:false,lastHP:{},pausedForHeal:false,failed:false,stage:0,cleanup:{},received:{}});
 const match=(w,name)=>w?.warehouseMode==='name'&&w.warehouseFilter===name;
 const alive=(b,team,c,r=0)=>b.units[team][c][r]?.hp>0;
 const front=(b,cols,name)=>cols.every(c=>alive(b,0,c)&&b.units[0][c][0].name===name);
@@ -50,17 +51,14 @@ export function supplyPulse(f,b,u,s){
  // During a scripted pause, normal 10-second debris clearance uses elapsed factory time.
  for(const [id,at] of Object.entries(s.cleanup)){if(f.tick<at)continue;for(let c=0;c<5;c++)for(let r=0;r<2;r++)if(b.units[0][c][r]?.id===Number(id)&&b.units[0][c][r].hp<=0)b.units[0][c][r]=null;delete s.cleanup[id];}
  for(const c of SECOND){const v=b.units[0][c][0];if(v)s.lastHP[c]=v.hp;}
- if(s.assignment){if(s.aidSlot!==null&&itemName(f.hand[s.aidSlot])===AID)s.aidRefill=true;if(s.materialSlot!==null&&itemName(f.hand[s.materialSlot])===MAT)s.materialRefill=true;}
+ if(s.assignment){if(s.aidRemaining!==null&&s.aidRemaining!==undefined&&s.assignment.aid.filter(i=>itemName(f.hand[i])===AID).length>s.aidRemaining)s.aidRefill=true;if(s.materialRemaining!==null&&s.materialRemaining!==undefined&&s.assignment.material.filter(i=>itemName(f.hand[i])===MAT).length>s.materialRemaining)s.materialRefill=true;}
  if(s.stage===2&&!s.pausedForHeal&&SECOND.some(c=>{const v=b.units[0][c][0];return v&&v.maxHP-v.hp>=50;}))s.pausedForHeal=true;
 }
 export function supplyReady(f,check,u,b,s){const k=check.split(':')[2];const q=current(f,s);
  const tasks=supplyTasks({check},f,s,b,u,q);if(tasks.length)return tasks.every(t=>t.done);
  switch(k){
- case 'lightMode':return q.valid&&match(q.w,LIGHT);
  case 'battle':return u.inBattle;
  case 'firstWin':return dead(b,FIRST);
- case 'heavyMode':return q.valid&&match(q.w,HEAVY);
- case 'heavySupply':return q.valid&&match(q.w,HEAVY)&&(s.assignment.unit.some(i=>itemName(f.hand[i])===HEAVY)||front(b,SECOND,HEAVY));
  case 'heal':return s.healed;
  case 'win':return !s.failed&&dead(b,SECOND)&&front(b,SECOND,HEAVY);
  default:return false;
@@ -69,14 +67,14 @@ export function supplyEnter(st,b,s){switch(st.id){
  case 'B-03-10':{s.cleanup={};b.units=Array.from({length:2},()=>Array.from({length:5},()=>[null,null]));for(const c of FIRST)if(!deploy(b,1,{name:'野戦指揮官',mods:[]},c,0))throw Error('B-03: 敵データがありません');break;}
  case 'B-03-13':b.time=b.ready;return false;
  case 'B-03-14':for(const c of SECOND)if(!b.units[1][c][0]&&!deploy(b,1,{name:LIGHT,mods:[]},c,0))throw Error('B-03: 敵データがありません');break;
- case 'B-03-19':s.stage=2;s.healed=false;s.materialUsed=false;s.aidSlot=null;s.materialSlot=null;s.aidRefill=false;s.materialRefill=false;s.pausedForHeal=false;break;
+ case 'B-03-19':s.stage=2;s.healed=false;s.materialUsed=false;s.aidSlot=null;s.materialSlot=null;s.aidRemaining=null;s.materialRemaining=null;s.aidRefill=false;s.materialRefill=false;s.pausedForHeal=false;break;
  case 'B-03-20':return s.pausedForHeal;
  case 'B-03-22':return false;
  }return true;}
 export function supplyAfter(type,name,result,f,b,s,p){if(!result.ok)return;if(type==='SELF_DESTRUCT'){const v=b.units[0][p.column][p.row];if(v&&v.hp===0)s.cleanup[v.id]=f.tick+10;return;}if(type!=='PLAY_CARD'||s.stage!==2||!s.assignment)return;
- if(name===AID&&p.target?.team===0&&p.target.row===0&&SECOND.includes(p.target.column)&&s.assignment.aid.includes(p.slot)&&b.units[0][p.target.column][0]?.hp>(s.lastHP[p.target.column]??Infinity)){s.healed=true;s.aidSlot=p.slot;s.aidRefill=false;}
- if(name===MAT&&s.assignment.material.includes(p.slot)){s.materialUsed=true;s.materialSlot=p.slot;s.materialRefill=false;}}
-export function supplyCommand(st,type,p,f,b){const n=Number(st.id.slice(-2));
+ if(name===AID&&p.target?.team===0&&p.target.row===0&&SECOND.includes(p.target.column)&&s.assignment.aid.includes(p.slot)&&b.units[0][p.target.column][0]?.hp>(s.lastHP[p.target.column]??Infinity)){s.healed=true;if(!s.aidRefill){s.aidSlot??=p.slot;s.aidRemaining=s.assignment.aid.filter(i=>itemName(f.hand[i])===AID).length;}}
+ if(name===MAT&&s.assignment.material.includes(p.slot)){s.materialUsed=true;if(!s.materialRefill){s.materialSlot??=p.slot;s.materialRemaining=s.assignment.material.filter(i=>itemName(f.hand[i])===MAT).length;}}}
+export function supplyCommand(st,type,p,f,b){const n=parseInt(st.id.split("-").at(-1),10);
  if(type==='REMOVE_AT'&&(isFixedUpstream(p.x,p.y)||buildingAt(f,p.x,p.y)&&!warehouse(buildingAt(f,p.x,p.y))))return '完成済みの生産ラインはそのまま使用します。完成カード側のベルトを調整しましょう。';
  if(type==='SELECT_RECIPE')return '生産レシピは設定済みです。搬送経路を設計しましょう。';
  if(type==='BUILD_FACILITY'&&!p.kind.startsWith('warehouse'))return '今回は倉庫と搬送経路を構築します。';
@@ -100,11 +98,14 @@ export function supplyTasks(st,f,s,b,u={},q=supplyLayout(f)){
   task('ユニットの出荷',[ch('4枠へ接続',q.unit),ch('原料の誤搬入なし',!q.rawBypass)]),
   task('応急処置の出荷',[ch('専用2枠へ接続',q.ag)]),
   task('資材調達の出荷',[ch('別の専用2枠へ接続',q.mg&&(!q.ag||groupKey(q.ag)!==groupKey(q.mg)))])];
+ if(k==='lightMode'||k==='heavyMode')return [config(k==='lightMode'?LIGHT:HEAVY)];
+ if(k==='heavySupply')return [config(HEAVY),task('重装歩兵の受け取り',[ch('ユニット区画に1枚以上到着',q.valid&&slots(q.g).some(i=>itemName(f.hand[i])===HEAVY))])];
  if(k==='full')return [config(LIGHT),cardTask(q.g,LIGHT,4),...supports()];
- if(k==='supports')return [config(null,true),...supports()];
+ if(k==='supports')return [config(HEAVY,true),...supports()];
+ if(k==='lightSupports')return [config(LIGHT,true),task('前衛を維持',FIRST.map(c=>ch(`${c+1}列目`,alive(b,0,c)&&b.units[0][c][0].name===LIGHT))),...supports()];
  if(k==='lightDeploy'||k==='heavyDeploy'){
   const name=k==='lightDeploy'?LIGHT:HEAVY,cols=k==='lightDeploy'?FIRST:SECOND;
-  return [task('前衛を配置',cols.map(c=>ch(`${c+1}列目`,alive(b,0,c)&&b.units[0][c][0].name===name))),config(name,true),...(k==='lightDeploy'?supports():[])];
+  return [task('前衛を配置',cols.map(c=>ch(`${c+1}列目`,alive(b,0,c)&&b.units[0][c][0].name===name))),config(name,true)];
  }
  if(k==='refill')return [task('応急処置',[ch('HP回復',s.healed),ch('再補充',s.aidRefill)]),task('資材調達',[ch('使用',s.materialUsed),ch('再補充',s.materialRefill)])];
  return [];
