@@ -6632,6 +6632,21 @@ var CARD_ARTWORK = Object.freeze({
   }),
   "\u8CC7\u6750\u8ABF\u9054": Object.freeze({
     default: "./assets/cards/artwork/material-procurement/illustration.webp"
+  }),
+  "\u9285\u9271\u77F3": Object.freeze({
+    default: "./assets/cards/artwork/copper-ore/illustration.webp"
+  }),
+  "\u539F\u6CB9": Object.freeze({
+    default: "./assets/cards/artwork/crude-oil/illustration.webp"
+  }),
+  "\u5316\u5B66\u8CC7\u6E90": Object.freeze({
+    default: "./assets/cards/artwork/chemical-resource/illustration.webp"
+  }),
+  "\u9285\u7DDA": Object.freeze({
+    default: "./assets/cards/artwork/copper-wire/illustration.webp"
+  }),
+  "\u71C3\u6599": Object.freeze({
+    default: "./assets/cards/artwork/fuel/illustration.webp"
   })
 });
 
@@ -11106,7 +11121,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
 __name(createGameScreenController, "createGameScreenController");
 
 // src/app.js
-console.info("[Factory Card Game] v4.8.0-alpha.3.32");
+console.info("[Factory Card Game] v4.8.0-alpha.3.33");
 var session = null;
 var state = initialState();
 var battle2 = createBattle(state);
