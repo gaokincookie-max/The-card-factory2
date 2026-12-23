@@ -6647,6 +6647,129 @@ var CARD_ARTWORK = Object.freeze({
   }),
   "\u71C3\u6599": Object.freeze({
     default: "./assets/cards/artwork/fuel/illustration.webp"
+  }),
+  "\u88C5\u7532\u677F": Object.freeze({
+    default: "./assets/cards/artwork/armor-plate/illustration.webp"
+  }),
+  "\u96FB\u5B50\u90E8\u54C1": Object.freeze({
+    default: "./assets/cards/artwork/electronics/illustration.webp"
+  }),
+  "\u6A39\u8102": Object.freeze({
+    default: "./assets/cards/artwork/resin/illustration.webp"
+  }),
+  "\u706B\u85AC": Object.freeze({
+    default: "./assets/cards/artwork/gunpowder/illustration.webp"
+  }),
+  "\u85AC\u5264": Object.freeze({
+    default: "./assets/cards/artwork/medicine/illustration.webp"
+  }),
+  "\u7CBE\u5BC6\u6A5F\u68B0": Object.freeze({
+    default: "./assets/cards/artwork/precision-machinery/illustration.webp"
+  }),
+  "\u5F37\u5316\u88C5\u7532": Object.freeze({
+    default: "./assets/cards/artwork/reinforced-armor/illustration.webp"
+  }),
+  "\u5236\u5FA1\u88C5\u7F6E": Object.freeze({
+    default: "./assets/cards/artwork/control-device/illustration.webp"
+  }),
+  "\u9AD8\u6027\u80FD\u5F3E\u85AC": Object.freeze({
+    default: "./assets/cards/artwork/advanced-ammo/illustration.webp"
+  }),
+  "\u63A8\u9032\u88C5\u7F6E": Object.freeze({
+    default: "./assets/cards/artwork/propulsion-unit/illustration.webp"
+  }),
+  "\u6B69\u5175\u5206\u968A": Object.freeze({
+    default: "./assets/cards/artwork/infantry-squad/illustration.webp"
+  }),
+  "\u91CD\u88C5\u6B69\u5175": Object.freeze({
+    default: "./assets/cards/artwork/heavy-infantry/illustration.webp"
+  }),
+  "\u6A5F\u95A2\u9283\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/machine-gun-team/illustration.webp"
+  }),
+  "\u72D9\u6483\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/sniper-team/illustration.webp"
+  }),
+  "\u885B\u751F\u5175": Object.freeze({
+    default: "./assets/cards/artwork/combat-medic/illustration.webp"
+  }),
+  "\u91CE\u6226\u6307\u63EE\u5B98": Object.freeze({
+    default: "./assets/cards/artwork/field-commander/illustration.webp"
+  }),
+  "\u88DC\u7D66\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/supply-team/illustration.webp"
+  }),
+  "\u706B\u708E\u653E\u5C04\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/flame-team/illustration.webp"
+  }),
+  "\u7A81\u6483\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/assault-team/illustration.webp"
+  }),
+  "\u6F5C\u5165\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/infiltration-team/illustration.webp"
+  }),
+  "\u5BFE\u6226\u8ECA\u73ED": Object.freeze({
+    default: "./assets/cards/artwork/anti-tank-team/illustration.webp"
+  }),
+  "\u5BFE\u6B69\u5175\u9283\u5EA7": Object.freeze({
+    default: "./assets/cards/artwork/anti-infantry-emplacement/illustration.webp"
+  }),
+  "\u6574\u5099\u8ECA\u4E21": Object.freeze({
+    default: "./assets/cards/artwork/maintenance-vehicle/illustration.webp"
+  }),
+  "\u8EFD\u6226\u8ECA": Object.freeze({
+    default: "./assets/cards/artwork/light-tank/illustration.webp"
+  }),
+  "\u81EA\u8D70\u7832": Object.freeze({
+    default: "./assets/cards/artwork/self-propelled-artillery/illustration.webp"
+  }),
+  "\u9632\u885B\u6307\u63EE\u8ECA": Object.freeze({
+    default: "./assets/cards/artwork/defense-command-vehicle/illustration.webp"
+  }),
+  "\u96FB\u5B50\u6226\u8ECA\u4E21": Object.freeze({
+    default: "./assets/cards/artwork/electronic-warfare-vehicle/illustration.webp"
+  }),
+  "\u8EFD\u5EA6EMP": Object.freeze({
+    default: "./assets/cards/artwork/light-emp/illustration.webp"
+  }),
+  "\u7DCA\u6025\u8CC7\u6750\u8ABF\u9054": Object.freeze({
+    default: "./assets/cards/artwork/emergency-procurement/illustration.webp"
+  }),
+  "\u5927\u898F\u6A21\u8ABF\u9054": Object.freeze({
+    default: "./assets/cards/artwork/large-procurement/illustration.webp"
+  }),
+  "\u7A81\u8CAB\u5DE5\u4E8B": Object.freeze({
+    default: "./assets/cards/artwork/rapid-construction/illustration.webp"
+  }),
+  "\u751F\u7523\u52A0\u901F": Object.freeze({
+    default: "./assets/cards/artwork/production-boost/illustration.webp"
+  }),
+  "\u7DCA\u6025\u642C\u9001": Object.freeze({
+    default: "./assets/cards/artwork/emergency-transport/illustration.webp"
+  }),
+  "\u5FDC\u6025\u51E6\u7F6E": Object.freeze({
+    default: "./assets/cards/artwork/first-aid/illustration.webp"
+  }),
+  "\u96C6\u4E2D\u7832\u6483": Object.freeze({
+    default: "./assets/cards/artwork/focused-bombardment/illustration.webp"
+  }),
+  "\u5236\u5727\u5C04\u6483": Object.freeze({
+    default: "./assets/cards/artwork/suppression-fire/illustration.webp"
+  }),
+  "\u7159\u5E55": Object.freeze({
+    default: "./assets/cards/artwork/smoke-screen/illustration.webp"
+  }),
+  "\u518D\u914D\u7F6E\u547D\u4EE4": Object.freeze({
+    default: "./assets/cards/artwork/redeployment-order/illustration.webp"
+  }),
+  "\u524D\u7DDA\u4EA4\u4EE3": Object.freeze({
+    default: "./assets/cards/artwork/frontline-rotation/illustration.webp"
+  }),
+  "\u5BFE\u88C5\u7532\u30ED\u30B1\u30C3\u30C8": Object.freeze({
+    default: "./assets/cards/artwork/anti-armor-rocket/illustration.webp"
+  }),
+  "\u5BFE\u6B69\u5175\u7206\u6483": Object.freeze({
+    default: "./assets/cards/artwork/anti-infantry-bombardment/illustration.webp"
   })
 });
 
@@ -11121,7 +11244,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
 __name(createGameScreenController, "createGameScreenController");
 
 // src/app.js
-console.info("[Factory Card Game] v4.8.0-alpha.3.33");
+console.info("[Factory Card Game] v4.8.0-alpha.3.46");
 var session = null;
 var state = initialState();
 var battle2 = createBattle(state);
