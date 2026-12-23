@@ -5376,3 +5376,204 @@ body{
   border-radius:3px;
   padding:1px 2px
 }
+
+/* Card customization: database-only entry, scrollable list, separate large preview. */
+.card-detail-header.has-customize{
+  gap:8px
+}
+.card-detail-header.has-customize .card-detail-breadcrumb{
+  min-width:0;
+  overflow-wrap:anywhere
+}
+.card-detail-header.has-customize .card-detail-actions{
+  flex-shrink:0
+}
+.card-detail-actions .card-customize-open{
+  font-size:clamp(12px,1.5vw,17px);
+  padding:9px 10px;
+  background:#245861;
+  border-color:#55bcad
+}
+.card-detail-panel.card-customizing{
+  display:flex;
+  flex-direction:column;
+  height:min(650px,93dvh);
+  overflow:hidden;
+  min-height:0;
+  gap:10px
+}
+.skin-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex:0 0 auto;
+  gap:10px
+}
+.skin-title{
+  min-width:0
+}
+.skin-title h2{
+  font-size:clamp(17px,2vw,24px);
+  margin:3px 0 0
+}
+.skin-header-actions,.skin-tabs{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:0 0 auto
+}
+.skin-header-actions button,.skin-tabs button{
+  white-space:nowrap;
+  padding:8px 12px;
+  min-height:36px
+}
+.skin-tabs button[aria-pressed="true"]{
+  background:#245861;
+  border-color:#55bcad;
+  color:#c7fff0
+}
+.skin-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(112px,142px));
+  grid-auto-rows:max-content;
+  align-content:start;
+  gap:10px;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:3px;
+  overscroll-behavior:contain
+}
+.skin-option{
+  position:relative;
+  min-width:0;
+  text-align:center;
+  padding:6px;
+  background:#172e40;
+  border-color:#355168;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:5px
+}
+.skin-option .fcg-card{
+  width:100%;
+  min-height:0;
+  height:auto;
+  aspect-ratio:5/7;
+  padding:0;
+  pointer-events:none;
+  cursor:default
+}
+.skin-option:has(.skin-current){
+  border-color:#55bcad
+}
+.skin-option .fcg-card.card-art-ready .fcg-name{
+  font-size:clamp(10px,1.2vw,14px)
+}
+.skin-option-name{
+  font-size:13px
+}
+.skin-current{
+  display:block;
+  color:#8ae6ca;
+  background:#214b4e;
+  border:1px solid #55bcad;
+  border-radius:6px;
+  font-size:11px;
+  padding:3px
+}
+.skin-enlarged{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden
+}
+.skin-enlarged .fcg-card{
+  height:100%;
+  width:auto;
+  min-height:0;
+  aspect-ratio:5/7;
+  max-width:100%;
+  max-height:420px;
+  padding:0;
+  cursor:default
+}
+.skin-enlarged .fcg-card.card-art-ready .fcg-name{
+  font-size:clamp(15px,2vw,24px)
+}
+.skin-footer{
+  flex:0 0 auto;
+  display:flex;
+  justify-content:center
+}
+.skin-apply{
+  width:min(280px,100%);
+  background:#287b65;
+  border-color:#80e7ba;
+  font-weight:800;
+  min-height:38px;
+  padding:7px 14px
+}
+.skin-apply:disabled{
+  background:#253e4a;
+  border-color:#536875;
+  color:#b4c6d1;
+  cursor:default
+}
+.skin-status{
+  color:#9ff0d7;
+  font-size:12px
+}
+@media (max-height:480px) and (orientation:landscape){
+  .card-detail-header.has-customize .card-detail-actions{
+    gap:5px
+  }
+  .card-detail-header.has-customize .card-detail-actions button{
+    font-size:13px;
+    padding:7px 8px;
+    white-space:nowrap
+  }
+  .card-detail-panel.card-customizing{
+    height:96dvh;
+    gap:6px
+  }
+  .skin-grid{
+    grid-template-columns:repeat(auto-fill,minmax(85px,112px));
+    gap:7px
+  }
+}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:750px){
+  #gameViewport .card-detail-panel.card-customizing{
+    height:calc(100dvw - 10px)!important;
+    overflow:hidden!important;
+    gap:6px
+  }
+  .skin-grid{
+    grid-template-columns:repeat(auto-fill,minmax(85px,112px));
+    gap:7px
+  }
+  .skin-header-actions button,.skin-tabs button{
+    padding:6px 9px;
+    min-height:32px;
+    font-size:13px
+  }
+  .skin-title h2{
+    font-size:17px
+  }
+  .card-detail-header.has-customize .card-detail-actions{
+    gap:5px
+  }
+  .card-detail-header.has-customize .card-detail-actions button{
+    font-size:13px;
+    padding:7px 8px;
+    white-space:nowrap
+  }
+  .card-detail-actions .card-customize-open{
+    padding:7px 8px;
+    font-size:12px
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "factory-card-game",
-  "version": "4.8.0-alpha.3.46",
+  "version": "4.8.0-alpha.3.59",
   "type": "module",
   "private": true,
   "scripts": {

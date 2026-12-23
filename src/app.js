@@ -2,15 +2,15 @@ var __defProp = Object.defineProperty;
 var __name = (target3, value) => __defProp(target3, "name", { value, configurable: true });
 
 // src/factory-alert-panel.js
-function createAlertPanel({ button: button2, read, openModal, closeModal: closeModal2, locate, element: element2 }) {
+function createAlertPanel({ button: button3, read, openModal, closeModal: closeModal2, locate, element: element3 }) {
   let list2 = null, filter = "root", signature = "", filters = [];
   const current2 = /* @__PURE__ */ __name(() => read(), "current");
   function refresh() {
     const alerts = current2(), count3 = alerts.filter((a8) => a8.level !== "waiting").length;
     const text = `\u8B66\u544A ${count3}`;
-    if (button2.textContent !== text) button2.textContent = text;
-    button2.dataset.alert = String(count3 > 0);
-    button2.setAttribute("aria-label", `\u5DE5\u5834\u306E\u8B66\u544A ${count3}\u4EF6\u3092\u78BA\u8A8D`);
+    if (button3.textContent !== text) button3.textContent = text;
+    button3.dataset.alert = String(count3 > 0);
+    button3.setAttribute("aria-label", `\u5DE5\u5834\u306E\u8B66\u544A ${count3}\u4EF6\u3092\u78BA\u8A8D`);
     if (!list2?.isConnected) return;
     const rows = alerts.filter((a8) => filter === "all" || a8.level !== "waiting");
     const next = JSON.stringify(rows);
@@ -18,14 +18,14 @@ function createAlertPanel({ button: button2, read, openModal, closeModal: closeM
     signature = next;
     const scroll = list2.scrollTop;
     list2.replaceChildren();
-    if (!rows.length) list2.append(element2("p", "muted", filter === "root" ? "\u73FE\u5728\u3001\u78BA\u8A8D\u304C\u5FC5\u8981\u306A\u8B66\u544A\u306F\u3042\u308A\u307E\u305B\u3093\u3002" : "\u73FE\u5728\u3001\u8B66\u544A\u30FB\u642C\u51FA\u5F85\u3061\u306F\u3042\u308A\u307E\u305B\u3093\u3002"));
+    if (!rows.length) list2.append(element3("p", "muted", filter === "root" ? "\u73FE\u5728\u3001\u78BA\u8A8D\u304C\u5FC5\u8981\u306A\u8B66\u544A\u306F\u3042\u308A\u307E\u305B\u3093\u3002" : "\u73FE\u5728\u3001\u8B66\u544A\u30FB\u642C\u51FA\u5F85\u3061\u306F\u3042\u308A\u307E\u305B\u3093\u3002"));
     for (const a8 of rows) {
-      const row = element2("button", "factory-alert-row");
+      const row = element3("button", "factory-alert-row");
       row.type = "button";
       row.dataset.level = a8.level;
-      const body = element2("span", "factory-alert-copy");
-      body.append(element2("strong", "", `${a8.name} \u2014 ${a8.label}`), element2("small", "", a8.detail));
-      row.append(element2("span", "factory-alert-symbol", a8.level === "waiting" ? "\u2026" : "!"), body, element2("span", "factory-alert-locate", "\u4F4D\u7F6E\u3078 \u203A"));
+      const body = element3("span", "factory-alert-copy");
+      body.append(element3("strong", "", `${a8.name} \u2014 ${a8.label}`), element3("small", "", a8.detail));
+      row.append(element3("span", "factory-alert-symbol", a8.level === "waiting" ? "\u2026" : "!"), body, element3("span", "factory-alert-locate", "\u4F4D\u7F6E\u3078 \u203A"));
       row.onclick = () => {
         const latest = current2().find((x) => x.key === a8.key);
         if (!latest) {
@@ -40,13 +40,13 @@ function createAlertPanel({ button: button2, read, openModal, closeModal: closeM
     list2.scrollTop = scroll;
   }
   __name(refresh, "refresh");
-  button2.onclick = () => {
+  button3.onclick = () => {
     const root = openModal("\u5DE5\u5834\u306E\u8B66\u544A");
     root.classList.add("factory-alert-modal");
-    const toolbar = element2("div", "factory-alert-filters");
+    const toolbar = element3("div", "factory-alert-filters");
     filter = "root";
     filters = ["root", "all"].map((v, i) => {
-      const b = element2("button", "", i ? "\u5F85\u6A5F\u3082\u8868\u793A" : "\u78BA\u8A8D\u304C\u5FC5\u8981");
+      const b = element3("button", "", i ? "\u5F85\u6A5F\u3082\u8868\u793A" : "\u78BA\u8A8D\u304C\u5FC5\u8981");
       b.type = "button";
       b.onclick = () => {
         filter = v;
@@ -58,8 +58,8 @@ function createAlertPanel({ button: button2, read, openModal, closeModal: closeM
       toolbar.append(b);
       return b;
     });
-    root.append(toolbar, element2("p", "muted", "\u9805\u76EE\u3092\u30BF\u30C3\u30D7\u3059\u308B\u3068\u76E4\u9762\u306E\u8A72\u5F53\u4F4D\u7F6E\u3078\u79FB\u52D5\u3057\u307E\u3059\u3002\u2026 \u306F\u4E0B\u6D41\u306E\u554F\u984C\u306B\u3088\u308B\u5F85\u6A5F\u3067\u3059\u3002"));
-    list2 = element2("div", "factory-alert-list");
+    root.append(toolbar, element3("p", "muted", "\u9805\u76EE\u3092\u30BF\u30C3\u30D7\u3059\u308B\u3068\u76E4\u9762\u306E\u8A72\u5F53\u4F4D\u7F6E\u3078\u79FB\u52D5\u3057\u307E\u3059\u3002\u2026 \u306F\u4E0B\u6D41\u306E\u554F\u984C\u306B\u3088\u308B\u5F85\u6A5F\u3067\u3059\u3002"));
+    list2 = element3("div", "factory-alert-list");
     root.append(list2);
     signature = "";
     refresh();
@@ -5545,8 +5545,8 @@ function clientToGame(x, y, viewport = gameViewportElement(), rotated = isVirtua
   return rotated ? { x: y - rect.top, y: rect.right - x } : { x: x - rect.left, y: y - rect.top };
 }
 __name(clientToGame, "clientToGame");
-function elementCenterToGame(element2, viewport = gameViewportElement(), rotated = isVirtualLandscape()) {
-  const r = element2.getBoundingClientRect();
+function elementCenterToGame(element3, viewport = gameViewportElement(), rotated = isVirtualLandscape()) {
+  const r = element3.getBoundingClientRect();
   return clientToGame((r.left + r.right) / 2, (r.top + r.bottom) / 2, viewport, rotated);
 }
 __name(elementCenterToGame, "elementCenterToGame");
@@ -5883,11 +5883,11 @@ function createTutorialPanel() {
   }
   __name(clampPanelBottom, "clampPanelBottom");
   function updatePanelToggle(panelMode) {
-    const button2 = $("trainingPanelMode"), collapsed = panelMode === "mini";
-    button2.textContent = collapsed ? "\u2304" : "\u2303";
-    button2.title = collapsed ? "\u30C1\u30E5\u30FC\u30C8\u30EA\u30A2\u30EB\u3092\u958B\u304F" : "\u30C1\u30E5\u30FC\u30C8\u30EA\u30A2\u30EB\u3092\u6298\u308A\u305F\u305F\u3080";
-    button2.setAttribute?.("aria-label", button2.title);
-    button2.setAttribute?.("aria-expanded", String(!collapsed));
+    const button3 = $("trainingPanelMode"), collapsed = panelMode === "mini";
+    button3.textContent = collapsed ? "\u2304" : "\u2303";
+    button3.title = collapsed ? "\u30C1\u30E5\u30FC\u30C8\u30EA\u30A2\u30EB\u3092\u958B\u304F" : "\u30C1\u30E5\u30FC\u30C8\u30EA\u30A2\u30EB\u3092\u6298\u308A\u305F\u305F\u3080";
+    button3.setAttribute?.("aria-label", button3.title);
+    button3.setAttribute?.("aria-expanded", String(!collapsed));
   }
   __name(updatePanelToggle, "updatePanelToggle");
   let drag = null;
@@ -6081,9 +6081,9 @@ function createTutorial({ factory: factory2, battle: battle3, openBattle, openFa
   }
   __name(updateTaskPanel, "updateTaskPanel");
   $("trainingTasks").addEventListener("click", (e2) => {
-    const button2 = e2.target.closest?.("[data-training-goal]");
-    if (!button2) return;
-    const task = currentTasks()[Number(button2.dataset.trainingGoal)];
+    const button3 = e2.target.closest?.("[data-training-goal]");
+    if (!button3) return;
+    const task = currentTasks()[Number(button3.dataset.trainingGoal)];
     if (!task) return;
     const same = selectedGoal === task.name;
     selectedGoal = task.name;
@@ -6625,13 +6625,16 @@ var CARD_ARTWORK = Object.freeze({
     default: "./assets/cards/artwork/iron-bar/illustration.webp"
   }),
   "\u8EFD\u88C5\u6B69\u5175": Object.freeze({
-    default: "./assets/cards/artwork/light-infantry/illustration.webp"
+    default: "./assets/cards/artwork/light-infantry/illustration.webp",
+    battlefield: "./assets/cards/artwork/light-infantry/battlefield.webp"
   }),
   "\u91CD\u6226\u8ECA": Object.freeze({
-    default: "./assets/cards/artwork/heavy-tank/illustration.webp"
+    default: "./assets/cards/artwork/heavy-tank/illustration.webp",
+    battlefield: "./assets/cards/artwork/heavy-tank/battlefield.webp"
   }),
   "\u8CC7\u6750\u8ABF\u9054": Object.freeze({
-    default: "./assets/cards/artwork/material-procurement/illustration.webp"
+    default: "./assets/cards/artwork/material-procurement/illustration.webp",
+    battlefield: "./assets/cards/artwork/material-procurement/battlefield.webp"
   }),
   "\u9285\u9271\u77F3": Object.freeze({
     default: "./assets/cards/artwork/copper-ore/illustration.webp"
@@ -6679,97 +6682,128 @@ var CARD_ARTWORK = Object.freeze({
     default: "./assets/cards/artwork/propulsion-unit/illustration.webp"
   }),
   "\u6B69\u5175\u5206\u968A": Object.freeze({
-    default: "./assets/cards/artwork/infantry-squad/illustration.webp"
+    default: "./assets/cards/artwork/infantry-squad/illustration.webp",
+    battlefield: "./assets/cards/artwork/infantry-squad/battlefield.webp"
   }),
   "\u91CD\u88C5\u6B69\u5175": Object.freeze({
-    default: "./assets/cards/artwork/heavy-infantry/illustration.webp"
+    default: "./assets/cards/artwork/heavy-infantry/illustration.webp",
+    battlefield: "./assets/cards/artwork/heavy-infantry/battlefield.webp"
   }),
   "\u6A5F\u95A2\u9283\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/machine-gun-team/illustration.webp"
+    default: "./assets/cards/artwork/machine-gun-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/machine-gun-team/battlefield.webp"
   }),
   "\u72D9\u6483\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/sniper-team/illustration.webp"
+    default: "./assets/cards/artwork/sniper-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/sniper-team/battlefield.webp"
   }),
   "\u885B\u751F\u5175": Object.freeze({
-    default: "./assets/cards/artwork/combat-medic/illustration.webp"
+    default: "./assets/cards/artwork/combat-medic/illustration.webp",
+    battlefield: "./assets/cards/artwork/combat-medic/battlefield.webp"
   }),
   "\u91CE\u6226\u6307\u63EE\u5B98": Object.freeze({
-    default: "./assets/cards/artwork/field-commander/illustration.webp"
+    default: "./assets/cards/artwork/field-commander/illustration.webp",
+    battlefield: "./assets/cards/artwork/field-commander/battlefield.webp"
   }),
   "\u88DC\u7D66\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/supply-team/illustration.webp"
+    default: "./assets/cards/artwork/supply-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/supply-team/battlefield.webp"
   }),
   "\u706B\u708E\u653E\u5C04\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/flame-team/illustration.webp"
+    default: "./assets/cards/artwork/flame-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/flame-team/battlefield.webp"
   }),
   "\u7A81\u6483\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/assault-team/illustration.webp"
+    default: "./assets/cards/artwork/assault-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/assault-team/battlefield.webp"
   }),
   "\u6F5C\u5165\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/infiltration-team/illustration.webp"
+    default: "./assets/cards/artwork/infiltration-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/infiltration-team/battlefield.webp"
   }),
   "\u5BFE\u6226\u8ECA\u73ED": Object.freeze({
-    default: "./assets/cards/artwork/anti-tank-team/illustration.webp"
+    default: "./assets/cards/artwork/anti-tank-team/illustration.webp",
+    battlefield: "./assets/cards/artwork/anti-tank-team/battlefield.webp"
   }),
   "\u5BFE\u6B69\u5175\u9283\u5EA7": Object.freeze({
-    default: "./assets/cards/artwork/anti-infantry-emplacement/illustration.webp"
+    default: "./assets/cards/artwork/anti-infantry-emplacement/illustration.webp",
+    battlefield: "./assets/cards/artwork/anti-infantry-emplacement/battlefield.webp"
   }),
   "\u6574\u5099\u8ECA\u4E21": Object.freeze({
-    default: "./assets/cards/artwork/maintenance-vehicle/illustration.webp"
+    default: "./assets/cards/artwork/maintenance-vehicle/illustration.webp",
+    battlefield: "./assets/cards/artwork/maintenance-vehicle/battlefield.webp"
   }),
   "\u8EFD\u6226\u8ECA": Object.freeze({
-    default: "./assets/cards/artwork/light-tank/illustration.webp"
+    default: "./assets/cards/artwork/light-tank/illustration.webp",
+    battlefield: "./assets/cards/artwork/light-tank/battlefield.webp"
   }),
   "\u81EA\u8D70\u7832": Object.freeze({
-    default: "./assets/cards/artwork/self-propelled-artillery/illustration.webp"
+    default: "./assets/cards/artwork/self-propelled-artillery/illustration.webp",
+    battlefield: "./assets/cards/artwork/self-propelled-artillery/battlefield.webp"
   }),
   "\u9632\u885B\u6307\u63EE\u8ECA": Object.freeze({
-    default: "./assets/cards/artwork/defense-command-vehicle/illustration.webp"
+    default: "./assets/cards/artwork/defense-command-vehicle/illustration.webp",
+    battlefield: "./assets/cards/artwork/defense-command-vehicle/battlefield.webp"
   }),
   "\u96FB\u5B50\u6226\u8ECA\u4E21": Object.freeze({
-    default: "./assets/cards/artwork/electronic-warfare-vehicle/illustration.webp"
+    default: "./assets/cards/artwork/electronic-warfare-vehicle/illustration.webp",
+    battlefield: "./assets/cards/artwork/electronic-warfare-vehicle/battlefield.webp"
   }),
   "\u8EFD\u5EA6EMP": Object.freeze({
-    default: "./assets/cards/artwork/light-emp/illustration.webp"
+    default: "./assets/cards/artwork/light-emp/illustration.webp",
+    battlefield: "./assets/cards/artwork/light-emp/battlefield.webp"
   }),
   "\u7DCA\u6025\u8CC7\u6750\u8ABF\u9054": Object.freeze({
-    default: "./assets/cards/artwork/emergency-procurement/illustration.webp"
+    default: "./assets/cards/artwork/emergency-procurement/illustration.webp",
+    battlefield: "./assets/cards/artwork/emergency-procurement/battlefield.webp"
   }),
   "\u5927\u898F\u6A21\u8ABF\u9054": Object.freeze({
-    default: "./assets/cards/artwork/large-procurement/illustration.webp"
+    default: "./assets/cards/artwork/large-procurement/illustration.webp",
+    battlefield: "./assets/cards/artwork/large-procurement/battlefield.webp"
   }),
   "\u7A81\u8CAB\u5DE5\u4E8B": Object.freeze({
-    default: "./assets/cards/artwork/rapid-construction/illustration.webp"
+    default: "./assets/cards/artwork/rapid-construction/illustration.webp",
+    battlefield: "./assets/cards/artwork/rapid-construction/battlefield.webp"
   }),
   "\u751F\u7523\u52A0\u901F": Object.freeze({
-    default: "./assets/cards/artwork/production-boost/illustration.webp"
+    default: "./assets/cards/artwork/production-boost/illustration.webp",
+    battlefield: "./assets/cards/artwork/production-boost/battlefield.webp"
   }),
   "\u7DCA\u6025\u642C\u9001": Object.freeze({
-    default: "./assets/cards/artwork/emergency-transport/illustration.webp"
+    default: "./assets/cards/artwork/emergency-transport/illustration.webp",
+    battlefield: "./assets/cards/artwork/emergency-transport/battlefield.webp"
   }),
   "\u5FDC\u6025\u51E6\u7F6E": Object.freeze({
-    default: "./assets/cards/artwork/first-aid/illustration.webp"
+    default: "./assets/cards/artwork/first-aid/illustration.webp",
+    battlefield: "./assets/cards/artwork/first-aid/battlefield.webp"
   }),
   "\u96C6\u4E2D\u7832\u6483": Object.freeze({
-    default: "./assets/cards/artwork/focused-bombardment/illustration.webp"
+    default: "./assets/cards/artwork/focused-bombardment/illustration.webp",
+    battlefield: "./assets/cards/artwork/focused-bombardment/battlefield.webp"
   }),
   "\u5236\u5727\u5C04\u6483": Object.freeze({
-    default: "./assets/cards/artwork/suppression-fire/illustration.webp"
+    default: "./assets/cards/artwork/suppression-fire/illustration.webp",
+    battlefield: "./assets/cards/artwork/suppression-fire/battlefield.webp"
   }),
   "\u7159\u5E55": Object.freeze({
-    default: "./assets/cards/artwork/smoke-screen/illustration.webp"
+    default: "./assets/cards/artwork/smoke-screen/illustration.webp",
+    battlefield: "./assets/cards/artwork/smoke-screen/battlefield.webp"
   }),
   "\u518D\u914D\u7F6E\u547D\u4EE4": Object.freeze({
-    default: "./assets/cards/artwork/redeployment-order/illustration.webp"
+    default: "./assets/cards/artwork/redeployment-order/illustration.webp",
+    battlefield: "./assets/cards/artwork/redeployment-order/battlefield.webp"
   }),
   "\u524D\u7DDA\u4EA4\u4EE3": Object.freeze({
-    default: "./assets/cards/artwork/frontline-rotation/illustration.webp"
+    default: "./assets/cards/artwork/frontline-rotation/illustration.webp",
+    battlefield: "./assets/cards/artwork/frontline-rotation/battlefield.webp"
   }),
   "\u5BFE\u88C5\u7532\u30ED\u30B1\u30C3\u30C8": Object.freeze({
-    default: "./assets/cards/artwork/anti-armor-rocket/illustration.webp"
+    default: "./assets/cards/artwork/anti-armor-rocket/illustration.webp",
+    battlefield: "./assets/cards/artwork/anti-armor-rocket/battlefield.webp"
   }),
   "\u5BFE\u6B69\u5175\u7206\u6483": Object.freeze({
-    default: "./assets/cards/artwork/anti-infantry-bombardment/illustration.webp"
+    default: "./assets/cards/artwork/anti-infantry-bombardment/illustration.webp",
+    battlefield: "./assets/cards/artwork/anti-infantry-bombardment/battlefield.webp"
   })
 });
 
@@ -6782,6 +6816,16 @@ var CARD_FRAMES = Object.freeze({
 // src/card-skins.js
 var CARD_APPEARANCE_DEFAULTS = Object.freeze({});
 var own = /* @__PURE__ */ __name((object, key4) => object && typeof key4 === "string" && Object.hasOwn(object, key4) ? object[key4] : void 0, "own");
+var artworkLabels = Object.freeze({ default: "\u901A\u5E38", battlefield: "\u6226\u5834" });
+var frameLabels = Object.freeze({ standard: "\u6A19\u6E96" });
+function listCardAppearanceOptions(name, kind = "artwork") {
+  if (kind === "frame") {
+    return ["standard", ...Object.keys(CARD_FRAMES).filter((id) => id !== "standard" && cardAssetUrl(CARD_FRAMES[id].image))].map((id) => ({ id, label: own(frameLabels, id) || id }));
+  }
+  const variants = own(CARD_ARTWORK, name) || {};
+  return ["default", ...Object.keys(variants).filter((id) => id !== "default" && cardAssetUrl(variants[id]))].map((id) => ({ id, label: own(artworkLabels, id) || id }));
+}
+__name(listCardAppearanceOptions, "listCardAppearanceOptions");
 function cardAssetUrl(path2) {
   if (typeof path2 !== "string" || !/^\.\/assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:webp|png|jpg|jpeg|avif)$/i.test(path2)) return null;
   return new URL("../" + path2.slice(2), import.meta.url).href;
@@ -6850,6 +6894,181 @@ function appendCardAppearance(root, { artworkUrl, fallbackArtworkUrl, frameUrl }
 }
 __name(appendCardAppearance, "appendCardAppearance");
 
+// src/card-appearance-preferences.js
+var APPEARANCE_STORAGE_KEY = "fcg-card-appearance-v1";
+var own2 = /* @__PURE__ */ __name((object, key4) => object && typeof key4 === "string" && Object.hasOwn(object, key4), "own");
+function browserStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return void 0;
+  }
+}
+__name(browserStorage, "browserStorage");
+function createCardAppearanceStore({
+  storage = browserStorage(),
+  artwork = CARD_ARTWORK,
+  frames = CARD_FRAMES,
+  defaults = CARD_APPEARANCE_DEFAULTS
+} = {}) {
+  const catalog2 = { artwork, frames, defaults };
+  const selected2 = /* @__PURE__ */ new Map();
+  const resolve = /* @__PURE__ */ __name((name, selection) => resolveCardAppearance(name, selection, catalog2), "resolve");
+  const ids = /* @__PURE__ */ __name((appearance) => ({ artworkId: appearance.artworkId, frameId: appearance.frameId }), "ids");
+  function sanitize(name, selection) {
+    if (!own2(artwork, name) || !selection || typeof selection !== "object") return null;
+    return ids(resolve(name, selection));
+  }
+  __name(sanitize, "sanitize");
+  try {
+    const data = JSON.parse(storage?.getItem(APPEARANCE_STORAGE_KEY) || "null");
+    if (data?.version === 1 && data.cards && typeof data.cards === "object" && !Array.isArray(data.cards)) {
+      for (const [name, selection] of Object.entries(data.cards)) {
+        const safe = sanitize(name, selection);
+        if (safe) selected2.set(name, safe);
+      }
+    }
+  } catch {
+  }
+  function get(name) {
+    return resolve(name, selected2.get(name));
+  }
+  __name(get, "get");
+  function set(name, selection) {
+    if (!selection || typeof selection !== "object" || Array.isArray(selection)) return { ok: false, persisted: false };
+    const safe = sanitize(name, { ...ids(get(name)), ...selection });
+    if (!safe || selection.artworkId !== void 0 && safe.artworkId !== selection.artworkId || selection.frameId !== void 0 && safe.frameId !== selection.frameId) return { ok: false, persisted: false };
+    const standard = ids(resolve(name));
+    if (safe.artworkId === standard.artworkId && safe.frameId === standard.frameId) selected2.delete(name);
+    else selected2.set(name, safe);
+    try {
+      if (!storage) return { ok: true, persisted: false };
+      storage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ version: 1, cards: Object.fromEntries(selected2) }));
+      return { ok: true, persisted: true };
+    } catch {
+      return { ok: true, persisted: false };
+    }
+  }
+  __name(set, "set");
+  return Object.freeze({ get, set });
+}
+__name(createCardAppearanceStore, "createCardAppearanceStore");
+var store;
+var currentStore = /* @__PURE__ */ __name(() => store ??= createCardAppearanceStore(), "currentStore");
+var preferredCardAppearance = /* @__PURE__ */ __name((name) => currentStore().get(name), "preferredCardAppearance");
+var applyCardAppearance = /* @__PURE__ */ __name((name, selection) => currentStore().set(name, selection), "applyCardAppearance");
+var battleCardAppearance = /* @__PURE__ */ __name((name, ownUnit) => ownUnit ? preferredCardAppearance(name) : resolveCardAppearance(name), "battleCardAppearance");
+
+// src/card-customize-ui.js
+var element = /* @__PURE__ */ __name((tag, className = "", text = "") => {
+  const node3 = document.createElement(tag);
+  node3.className = className;
+  if (text) node3.textContent = text;
+  return node3;
+}, "element");
+function button(text, action, className = "") {
+  const node3 = element("button", className, text);
+  node3.type = "button";
+  node3.onclick = action;
+  return node3;
+}
+__name(button, "button");
+function openCardCustomizer({ panel: panel2, name, makePreviewCard, onBack, onClose, onApplied }) {
+  let tab = "artwork";
+  let draft = null;
+  let notice = "";
+  const property = /* @__PURE__ */ __name(() => tab === "frame" ? "frameId" : "artworkId", "property");
+  const options = /* @__PURE__ */ __name(() => listCardAppearanceOptions(name, tab), "options");
+  const selection = /* @__PURE__ */ __name(() => {
+    const current2 = preferredCardAppearance(name);
+    return { artworkId: current2.artworkId, frameId: current2.frameId };
+  }, "selection");
+  const back = /* @__PURE__ */ __name(() => {
+    if (draft !== null) {
+      draft = null;
+      notice = "";
+      render2();
+    } else onBack();
+  }, "back");
+  function render2() {
+    const committed = selection();
+    const isPreview = draft !== null;
+    panel2.classList.add("card-customizing");
+    panel2.replaceChildren();
+    const header = element("header", "skin-heading");
+    const titles2 = element("div", "skin-title");
+    titles2.append(
+      element("div", "card-detail-breadcrumb", "\u30AB\u30B9\u30BF\u30DE\u30A4\u30BA / " + name),
+      element("h2", "", isPreview ? options().find((option) => option.id === draft)?.label || draft : "\u5916\u89B3\u4E00\u89A7")
+    );
+    const controls = element("div", "skin-header-actions");
+    controls.append(button("\u2190 \u623B\u308B", back), button("\xD7 \u9589\u3058\u308B", onClose));
+    header.append(titles2, controls);
+    panel2.append(header);
+    if (!isPreview) {
+      const tabs = element("div", "skin-tabs");
+      for (const [id, label] of [["artwork", "\u30A4\u30E9\u30B9\u30C8"], ["frame", "\u30D5\u30EC\u30FC\u30E0"]]) {
+        const node3 = button(label, () => {
+          tab = id;
+          notice = "";
+          render2();
+        });
+        node3.setAttribute("aria-pressed", String(tab === id));
+        tabs.append(node3);
+      }
+      panel2.append(tabs);
+      const list2 = element("div", "skin-grid");
+      list2.setAttribute("aria-label", "\u30B9\u30AD\u30F3\u4E00\u89A7");
+      for (const option of options()) {
+        const tile = button("", () => {
+          draft = option.id;
+          notice = "";
+          render2();
+        }, "skin-option");
+        tile.setAttribute("aria-label", option.label + (option.id === committed[property()] ? "\uFF08\u9069\u7528\u4E2D\uFF09" : ""));
+        tile.dataset.variant = option.id;
+        const appearance = resolveCardAppearance(name, { ...committed, [property()]: option.id });
+        tile.append(makePreviewCard(appearance), element("span", "skin-option-name", option.label));
+        if (option.id === committed[property()]) tile.append(element("span", "skin-current", "\u9069\u7528\u4E2D"));
+        list2.append(tile);
+      }
+      panel2.append(list2);
+      if (notice) {
+        const status2 = element("div", "skin-status", notice);
+        status2.setAttribute("role", "status");
+        panel2.append(status2);
+      }
+      return;
+    }
+    const preview = element("div", "skin-enlarged");
+    const choice = { ...committed, [property()]: draft };
+    preview.append(makePreviewCard(resolveCardAppearance(name, choice)));
+    panel2.append(preview);
+    const footer = element("div", "skin-footer");
+    const alreadyApplied = draft === committed[property()];
+    const apply = button(alreadyApplied ? "\u9069\u7528\u4E2D" : "\u9069\u7528", () => {
+      const result2 = applyCardAppearance(name, choice);
+      if (!result2.ok) {
+        notice = "\u3053\u306E\u5916\u89B3\u306F\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002";
+        draft = null;
+        render2();
+        return;
+      }
+      onApplied?.(name);
+      notice = result2.persisted ? "\u9069\u7528\u3057\u307E\u3057\u305F\u3002" : "\u9069\u7528\u3057\u307E\u3057\u305F\uFF08\u3053\u306E\u30DA\u30FC\u30B8\u5185\u306E\u307F\u3002\u4FDD\u5B58\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\uFF09\u3002";
+      draft = null;
+      render2();
+    }, "skin-apply");
+    apply.disabled = alreadyApplied;
+    footer.append(apply);
+    panel2.append(footer);
+  }
+  __name(render2, "render");
+  render2();
+  return { back };
+}
+__name(openCardCustomizer, "openCardCustomizer");
+
 // src/card-ui.js
 var normalName = /* @__PURE__ */ __name((item) => {
   const raw = itemName(item);
@@ -6868,6 +7087,8 @@ var fullData = /* @__PURE__ */ new Map();
 var unitStats = /* @__PURE__ */ new Map();
 var marks = { attack: "\u2694", hp: "\u2665", reload: "\u21BB" };
 var stack = [];
+var detailContext = {};
+var customizer = null;
 var getCardDetailPath = /* @__PURE__ */ __name(() => stack.map(normalName), "getCardDetailPath");
 var getCardDetailItem = /* @__PURE__ */ __name(() => stack.length ? { name: normalName(stack.at(-1)), mods: [...itemMods(stack.at(-1))] } : null, "getCardDetailItem");
 async function registerCardData() {
@@ -6891,7 +7112,7 @@ function cardKind(name) {
   return "material";
 }
 __name(cardKind, "cardKind");
-function bindCardHold(element2, action, { longPressOnly = false } = {}) {
+function bindCardHold(element3, action, { longPressOnly = false } = {}) {
   let timer = null, sx = 0, sy = 0, suppress = false, opened = false;
   const clear = /* @__PURE__ */ __name(() => {
     clearTimeout(timer);
@@ -6903,7 +7124,7 @@ function bindCardHold(element2, action, { longPressOnly = false } = {}) {
     suppress = true;
     action();
   }, "openOnce");
-  element2.addEventListener("pointerdown", (e2) => {
+  element3.addEventListener("pointerdown", (e2) => {
     opened = false;
     suppress = false;
     if (e2.button !== 0) return;
@@ -6912,11 +7133,11 @@ function bindCardHold(element2, action, { longPressOnly = false } = {}) {
     clear();
     timer = setTimeout(openOnce, 520);
   });
-  element2.addEventListener("pointermove", (e2) => {
+  element3.addEventListener("pointermove", (e2) => {
     if (Math.hypot(e2.clientX - sx, e2.clientY - sy) > 12) clear();
   });
-  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) element2.addEventListener(ev, clear);
-  element2.addEventListener("click", (e2) => {
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) element3.addEventListener(ev, clear);
+  element3.addEventListener("click", (e2) => {
     if (suppress) {
       e2.preventDefault();
       e2.stopImmediatePropagation();
@@ -6928,7 +7149,7 @@ function bindCardHold(element2, action, { longPressOnly = false } = {}) {
       e2.preventDefault();
     }
   }, true);
-  element2.addEventListener("contextmenu", (e2) => {
+  element3.addEventListener("contextmenu", (e2) => {
     e2.preventDefault();
     clear();
     openOnce();
@@ -6951,7 +7172,7 @@ function makeCard(item, {
   root.setAttribute("role", "button");
   root.tabIndex = 0;
   root.setAttribute("aria-label", `${name} \u306E\u8A73\u7D30\u3092\u958B\u304F`);
-  appendCardAppearance(root, appearance || resolveCardAppearance(name, appearanceSelection));
+  appendCardAppearance(root, appearance || (appearanceSelection === null ? preferredCardAppearance(name) : resolveCardAppearance(name, appearanceSelection)));
   const type = document.createElement("small");
   type.className = "fcg-type";
   type.textContent = kind === "unit" ? "\u30E6\u30CB\u30C3\u30C8" : kind === "material" ? "\u7D20\u6750" : "\u88DC\u52A9";
@@ -6984,7 +7205,7 @@ function makeCard(item, {
   return root;
 }
 __name(makeCard, "makeCard");
-var element = /* @__PURE__ */ __name((tag, cls = "", content = "") => {
+var element2 = /* @__PURE__ */ __name((tag, cls = "", content = "") => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   if (content) el.textContent = content;
@@ -7014,91 +7235,137 @@ function extractStats(item, data) {
   return rows.map(([label, base, current2]) => ({ label, base, current: current2, improved: label === "\u30EA\u30ED\u30FC\u30C9\u6642\u9593" ? current2 !== base : current2 !== base }));
 }
 __name(extractStats, "extractStats");
+function exitCustomization(panel2) {
+  if (!customizer) return;
+  customizer = null;
+  panel2?.classList.remove("card-customizing");
+  panel2?.setAttribute("aria-label", "\u30AB\u30FC\u30C9\u8A73\u7D30");
+}
+__name(exitCustomization, "exitCustomization");
+function showCustomization(panel2, item) {
+  if (detailContext.origin !== "database") return;
+  const name = normalName(item);
+  panel2.scrollTop = 0;
+  panel2.setAttribute("aria-label", "\u30AB\u30B9\u30BF\u30DE\u30A4\u30BA");
+  customizer = openCardCustomizer({
+    panel: panel2,
+    name,
+    makePreviewCard: /* @__PURE__ */ __name((appearance) => {
+      const card = makeCard(item, { appearance, bindInteraction: false });
+      card.setAttribute("role", "img");
+      card.setAttribute("aria-label", name);
+      card.tabIndex = -1;
+      return card;
+    }, "makePreviewCard"),
+    onBack: render,
+    onClose: closeCardDetail,
+    onApplied: detailContext.onAppearanceApplied
+  });
+}
+__name(showCustomization, "showCustomization");
 function render() {
   const overlay2 = document.getElementById("cardDetailOverlay"), panel2 = document.getElementById("cardDetailPanel");
   if (!overlay2 || !panel2 || !stack.length) return;
   const item = stack[stack.length - 1], name = normalName(item), { r, data } = sourceOf(name);
+  exitCustomization(panel2);
   overlay2.hidden = false;
   panel2.replaceChildren();
-  const header = element("div", "card-detail-header");
-  const actions2 = element("div", "card-detail-actions");
-  const back = element("button", "", "\u2190 \u623B\u308B");
+  const header = element2("div", "card-detail-header");
+  const actions2 = element2("div", "card-detail-actions");
+  const back = element2("button", "", "\u2190 \u623B\u308B");
   back.disabled = stack.length < 2;
   back.onclick = () => {
     stack.pop();
     render();
   };
-  const exit = element("button", "", "\xD7 \u9589\u3058\u308B");
+  const exit = element2("button", "", "\xD7 \u9589\u3058\u308B");
   exit.onclick = closeCardDetail;
+  if (detailContext.origin === "database") {
+    header.classList.add("has-customize");
+    const customize = element2("button", "card-customize-open", "\u30AB\u30B9\u30BF\u30DE\u30A4\u30BA");
+    customize.type = "button";
+    customize.onclick = () => showCustomization(panel2, item);
+    actions2.append(customize);
+  }
   actions2.append(back, exit);
-  header.append(element("div", "card-detail-breadcrumb", `\u30AB\u30FC\u30C9\u8A73\u7D30 / ${stack.map(normalName).join(" \u2192 ")}`), actions2);
+  header.append(element2("div", "card-detail-breadcrumb", `\u30AB\u30FC\u30C9\u8A73\u7D30 / ${stack.map(normalName).join(" \u2192 ")}`), actions2);
   panel2.append(header);
-  const grid = element("div", "card-detail-grid");
+  const grid = element2("div", "card-detail-grid");
   panel2.append(grid);
-  const left = element("section", "card-detail-side");
-  left.append(element("h3", "", "\u4F5C\u308A\u65B9"));
+  const left = element2("section", "card-detail-side");
+  left.append(element2("h3", "", "\u4F5C\u308A\u65B9"));
   grid.append(left);
   const factory2 = r ? catalog[r.kind]?.name : basicNames.get(name) || data?.["\u88FD\u9020\u5DE5\u5834"] || "\u88FD\u9020\u60C5\u5831\u306A\u3057";
-  left.append(element("div", "card-detail-muted", `\u4F7F\u7528\u65BD\u8A2D\uFF1A${factory2}`));
+  left.append(element2("div", "card-detail-muted", `\u4F7F\u7528\u65BD\u8A2D\uFF1A${factory2}`));
   if (r) {
-    left.append(element("p", "card-detail-muted", `\u88FD\u9020\u6642\u9593\uFF1A${r.seconds}\u79D2\uFF08\u66AB\u5B9A\uFF09`));
+    left.append(element2("p", "card-detail-muted", `\u88FD\u9020\u6642\u9593\uFF1A${r.seconds}\u79D2\uFF08\u66AB\u5B9A\uFF09`));
     const ingredients = Object.entries(r.input || {});
-    if (!ingredients.length) left.append(element("p", "card-detail-muted", "\u8FFD\u52A0\u7D20\u6750\u306A\u3057"));
+    if (!ingredients.length) left.append(element2("p", "card-detail-muted", "\u8FFD\u52A0\u7D20\u6750\u306A\u3057"));
     for (const [ingredient, count3] of ingredients) {
-      const group2 = element("div", "card-ingredient");
-      group2.append(makeCard(ingredient, { compact: true, onOpen: /* @__PURE__ */ __name(() => openCardDetail(ingredient), "onOpen") }), element("b", "", `\xD7${count3}`));
+      const group2 = element2("div", "card-ingredient");
+      group2.append(makeCard(ingredient, { compact: true, onOpen: /* @__PURE__ */ __name(() => openCardDetail(ingredient), "onOpen") }), element2("b", "", `\xD7${count3}`));
       left.append(group2);
     }
-  } else if (basicNames.has(name)) left.append(element("p", "card-detail-muted", "\u8CC7\u6E90\u30BE\u30FC\u30F3\u4E0A\u3067\u63A1\u96C6\u3057\u307E\u3059\u3002"));
-  else left.append(element("p", "card-detail-muted", "\u30EC\u30B7\u30D4\u60C5\u5831\u306F\u672A\u767B\u9332\u3067\u3059\u3002"));
-  const center = element("section", "card-detail-center");
+  } else if (basicNames.has(name)) left.append(element2("p", "card-detail-muted", "\u8CC7\u6E90\u30BE\u30FC\u30F3\u4E0A\u3067\u63A1\u96C6\u3057\u307E\u3059\u3002"));
+  else left.append(element2("p", "card-detail-muted", "\u30EC\u30B7\u30D4\u60C5\u5831\u306F\u672A\u767B\u9332\u3067\u3059\u3002"));
+  const center = element2("section", "card-detail-center");
   center.append(makeCard(item, { onOpen: /* @__PURE__ */ __name(() => {
-  }, "onOpen") }));
+  }, "onOpen"), appearance: detailContext.standardAppearance ? resolveCardAppearance(name) : null }));
   grid.append(center);
-  const right = element("section", "card-detail-right");
+  const right = element2("section", "card-detail-right");
   grid.append(right);
-  const stats = element("div", "card-detail-side");
-  stats.append(element("h3", "", "\u57FA\u672C\u30B9\u30C6\u30FC\u30BF\u30B9"));
+  const stats = element2("div", "card-detail-side");
+  stats.append(element2("h3", "", "\u57FA\u672C\u30B9\u30C6\u30FC\u30BF\u30B9"));
   for (const s4 of extractStats(item, data)) {
-    const line = element("div", "card-detail-stat");
+    const line = element2("div", "card-detail-stat");
     line.setAttribute("data-stat", { "HP": "hp", "\u653B\u6483\u529B": "attack", "\u30EA\u30ED\u30FC\u30C9\u6642\u9593": "reload" }[s4.label]);
-    line.append(element("span", "", s4.label));
-    const val = element("span");
+    line.append(element2("span", "", s4.label));
+    const val = element2("span");
     if (String(s4.base) !== String(s4.current)) {
-      const base = element("del", "", String(s4.base));
+      const base = element2("del", "", String(s4.base));
       val.append(base, document.createTextNode("  "));
-      const revised = element("b", s4.improved ? "positive" : "negative", String(s4.current));
+      const revised = element2("b", s4.improved ? "positive" : "negative", String(s4.current));
       val.append(revised);
     } else val.textContent = String(s4.base);
     line.append(val);
     stats.append(line);
   }
-  if (!unitStats.has(name) && !item?.stats && !data?.HP) stats.append(element("p", "card-detail-muted", "\u6570\u5024\u672A\u767B\u9332\u3002\u6226\u95D8\u30C7\u30FC\u30BF\u304C\u6574\u5099\u3055\u308C\u308B\u307E\u3067\u300C\u2014\u300D\u3068\u8868\u793A\u3057\u307E\u3059\u3002"));
+  if (!unitStats.has(name) && !item?.stats && !data?.HP) stats.append(element2("p", "card-detail-muted", "\u6570\u5024\u672A\u767B\u9332\u3002\u6226\u95D8\u30C7\u30FC\u30BF\u304C\u6574\u5099\u3055\u308C\u308B\u307E\u3067\u300C\u2014\u300D\u3068\u8868\u793A\u3057\u307E\u3059\u3002"));
   right.append(stats);
-  const effect = element("div", "card-detail-side");
-  effect.append(element("h3", "", "\u52B9\u679C\u30FB\u8AAC\u660E"));
-  effect.append(element("div", "card-detail-effect", r?.effect || data?.["\u73FE\u5728\u306E\u52B9\u679C"] || (basicNames.has(name) ? "\u57FA\u790E\u539F\u6599\u3002\u7D20\u6750\u30AB\u30FC\u30C9\u3068\u3057\u3066\u624B\u672D\u306B\u5C4A\u3044\u305F\u5834\u5408\u306F\u7834\u68C4\u3067\u304D\u307E\u3059\u3002" : "\u7279\u6B8A\u52B9\u679C\u306A\u3057")));
+  const effect = element2("div", "card-detail-side");
+  effect.append(element2("h3", "", "\u52B9\u679C\u30FB\u8AAC\u660E"));
+  effect.append(element2("div", "card-detail-effect", r?.effect || data?.["\u73FE\u5728\u306E\u52B9\u679C"] || (basicNames.has(name) ? "\u57FA\u790E\u539F\u6599\u3002\u7D20\u6750\u30AB\u30FC\u30C9\u3068\u3057\u3066\u624B\u672D\u306B\u5C4A\u3044\u305F\u5834\u5408\u306F\u7834\u68C4\u3067\u304D\u307E\u3059\u3002" : "\u7279\u6B8A\u52B9\u679C\u306A\u3057")));
   const mod = itemMods(item);
-  if (mod.length) effect.append(element("p", "card-detail-muted", `\u5F37\u5316\uFF1A${mod.map((x) => ({ attack: "\u653B\u6483\u529B+20%", hp: "\u6700\u5927HP+20%", reload: "\u30EA\u30ED\u30FC\u30C9\u901F\u5EA6+20%" })[x] || x).join("\u3001")}`));
+  if (mod.length) effect.append(element2("p", "card-detail-muted", `\u5F37\u5316\uFF1A${mod.map((x) => ({ attack: "\u653B\u6483\u529B+20%", hp: "\u6700\u5927HP+20%", reload: "\u30EA\u30ED\u30FC\u30C9\u901F\u5EA6+20%" })[x] || x).join("\u3001")}`));
   const tags = r?.tags || data?.["\u30BF\u30B0"];
   if (tags) {
-    const tagLine = element("p", "card-detail-muted", `\u30BF\u30B0\uFF1A${tags}`);
+    const tagLine = element2("p", "card-detail-muted", `\u30BF\u30B0\uFF1A${tags}`);
     tagLine.setAttribute("data-card-tags", "");
     effect.append(tagLine);
   }
   right.append(effect);
 }
 __name(render, "render");
-function openCardDetail(item) {
+function openCardDetail(item, options = null) {
   if (!item) return;
+  if (options || !stack.length) {
+    detailContext = options || {};
+  }
   stack.push(item);
   render();
 }
 __name(openCardDetail, "openCardDetail");
+function openDatabaseCardDetail(item, onAppearanceApplied = null) {
+  closeCardDetail();
+  openCardDetail(item, { origin: "database", onAppearanceApplied });
+}
+__name(openDatabaseCardDetail, "openDatabaseCardDetail");
 function closeCardDetail() {
   const overlay2 = document.getElementById("cardDetailOverlay");
   if (overlay2) overlay2.hidden = true;
+  if (customizer) exitCustomization(document.getElementById("cardDetailPanel"));
   stack = [];
+  detailContext = {};
 }
 __name(closeCardDetail, "closeCardDetail");
 if (typeof document !== "undefined") {
@@ -7106,7 +7373,10 @@ if (typeof document !== "undefined") {
     if (e2.target?.id === "cardDetailOverlay") closeCardDetail();
   });
   document.addEventListener("keydown", (e2) => {
-    if (e2.key === "Escape" && stack.length) closeCardDetail();
+    if (e2.key === "Escape" && stack.length) {
+      if (customizer) customizer.back();
+      else closeCardDetail();
+    }
   });
 }
 
@@ -7363,7 +7633,7 @@ function diagram(kind) {
   return box;
 }
 __name(diagram, "diagram");
-function makeFacilityGuide(kind, { onBack = null } = {}) {
+function makeFacilityGuide(kind, { onBack = null, onCardOpen = openCardDetail } = {}) {
   const d = e("div", "guide-page");
   const g = FACILITY_GROUPS.find((group2) => group2.kinds.includes(kind));
   if (!g) return d;
@@ -7386,7 +7656,7 @@ function makeFacilityGuide(kind, { onBack = null } = {}) {
   if (produced.length) {
     d.append(e("h3", "", "\u88FD\u9020\u3067\u304D\u308B\u4E3B\u306A\u30AB\u30FC\u30C9"));
     const list2 = e("div", "guide-products");
-    produced.forEach((name) => list2.append(makeCard(name, { compact: true, onOpen: /* @__PURE__ */ __name(() => openCardDetail(name), "onOpen") })));
+    produced.forEach((name) => list2.append(makeCard(name, { compact: true, onOpen: /* @__PURE__ */ __name(() => onCardOpen(name), "onOpen") })));
     d.append(list2);
   }
   return d;
@@ -7456,7 +7726,7 @@ var mk = /* @__PURE__ */ __name((tag, cls = "", label = "") => {
   e2.textContent = label;
   return e2;
 }, "mk");
-var button = /* @__PURE__ */ __name((label, cls, fn) => {
+var button2 = /* @__PURE__ */ __name((label, cls, fn) => {
   const e2 = mk("button", cls, label);
   e2.type = "button";
   e2.onclick = fn;
@@ -7533,7 +7803,7 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
   __name(back, "back");
   function side() {
     right.replaceChildren();
-    const f = button("\u2659", "menu-friend-tab", () => {
+    const f = button2("\u2659", "menu-friend-tab", () => {
       friend = !friend;
       side();
     });
@@ -7547,7 +7817,7 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
   }
   __name(side, "side");
   function action(label, description, fn, { disabled = false } = {}) {
-    const b = button("", "menu-mode-action" + (disabled ? " unavailable" : ""), fn);
+    const b = button2("", "menu-mode-action" + (disabled ? " unavailable" : ""), fn);
     b.append(mk("strong", "", label), mk("small", "", description));
     if (disabled) b.append(mk("span", "menu-coming", "COMING LATER"));
     return b;
@@ -7573,7 +7843,7 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
     const refresh = /* @__PURE__ */ __name(() => {
       grid.replaceChildren();
       let list2 = cardNames().filter((name) => name.includes(search) && (filter === "all" || cardKind(name) === filter || filter === "support" && cardKind(name) === "recon"));
-      for (const name of list2) grid.append(makeCard(name, { compact: true, onOpen: /* @__PURE__ */ __name(() => openCardDetail(name), "onOpen") }));
+      for (const name of list2) grid.append(makeCard(name, { compact: true, onOpen: /* @__PURE__ */ __name(() => openDatabaseCardDetail(name, refresh), "onOpen") }));
       if (!list2.length) grid.append(mk("p", "guide-muted", "\u8A72\u5F53\u30AB\u30FC\u30C9\u304C\u3042\u308A\u307E\u305B\u3093\u3002"));
     }, "refresh");
     input.oninput = () => {
@@ -7596,13 +7866,13 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
     side();
     if (!section && !settings) {
       Object.entries(ITEMS).forEach(([id, [name, icon]]) => {
-        const b = button("", "menu-nav-btn menu-home-button", () => choose(id));
+        const b = button2("", "menu-nav-btn menu-home-button", () => choose(id));
         b.innerHTML = `<span class="menu-nav-icon">${icon}</span><span>${name}</span><span class="menu-chevron">\u203A</span>`;
         nav.append(b);
       });
       return;
     }
-    nav.append(button("\u2190 \u623B\u308B", "menu-back-button", back));
+    nav.append(button2("\u2190 \u623B\u308B", "menu-back-button", back));
     if (settings) {
       panel2.append(mk("div", "menu-eyebrow", "SETTINGS"), mk("h1", "", "\u8A2D\u5B9A"), mk("p", "menu-intro", "\u8A2D\u5B9A\u9805\u76EE\u306F\u4ECA\u5F8C\u8FFD\u52A0\u4E88\u5B9A\u3067\u3059\u3002"));
       return;
@@ -7629,7 +7899,7 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
       if (step2 === "tutorial") {
         content.classList.add("tutorial-chapter-list");
         const tabs = mk("div", "training-tabs");
-        for (const [id, label] of [["basic", "\u57FA\u790E\u6F14\u7FD2"], ["advanced", "\u5FDC\u7528\u6F14\u7FD2"]]) tabs.append(button(label, "library-tab" + (trainingTab === id ? " active" : ""), () => {
+        for (const [id, label] of [["basic", "\u57FA\u790E\u6F14\u7FD2"], ["advanced", "\u5FDC\u7528\u6F14\u7FD2"]]) tabs.append(button2(label, "library-tab" + (trainingTab === id ? " active" : ""), () => {
           trainingTab = id;
           render2();
         }));
@@ -7657,11 +7927,11 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
     }
     if (section === "library") {
       const tabs = mk("div", "library-tabs");
-      tabs.append(button("\u30AB\u30FC\u30C9\u4E00\u89A7", "library-tab" + (libraryTab === "cards" ? " active" : ""), () => {
+      tabs.append(button2("\u30AB\u30FC\u30C9\u4E00\u89A7", "library-tab" + (libraryTab === "cards" ? " active" : ""), () => {
         libraryTab = "cards";
         facilityKind = null;
         render2();
-      }), button("\u65BD\u8A2D\u4E00\u89A7", "library-tab" + (libraryTab === "facilities" ? " active" : ""), () => {
+      }), button2("\u65BD\u8A2D\u4E00\u89A7", "library-tab" + (libraryTab === "facilities" ? " active" : ""), () => {
         libraryTab = "facilities";
         facilityKind = null;
         render2();
@@ -7678,7 +7948,7 @@ function mountMainMenu({ openBattle, openOnline, openTutorial }) {
         area2.append(makeFacilityGuide(kind, { onBack: /* @__PURE__ */ __name(() => {
           facilityKind = null;
           render2();
-        }, "onBack") }));
+        }, "onBack"), onCardOpen: /* @__PURE__ */ __name((name) => openDatabaseCardDetail(name, render2), "onCardOpen") }));
         return;
       }
       area2.append(makeFacilityIndex({ onSelect: /* @__PURE__ */ __name((kind) => {
@@ -8210,10 +8480,10 @@ __name(createOnlineAdapter, "createOnlineAdapter");
 
 // src/battle-card-dom.js
 var node2 = /* @__PURE__ */ __name((tag, className, text = "") => {
-  const element2 = document.createElement(tag);
-  element2.className = className;
-  if (text) element2.textContent = text;
-  return element2;
+  const element3 = document.createElement(tag);
+  element3.className = className;
+  if (text) element3.textContent = text;
+  return element3;
 }, "node");
 var modsText = /* @__PURE__ */ __name((mods2) => (mods2.includes("attack") ? "\u2694" : "") + (mods2.includes("hp") ? "\u2665" : "") + (mods2.includes("reload") ? "\u21BB" : ""), "modsText");
 var views = /* @__PURE__ */ new WeakMap();
@@ -8548,7 +8818,7 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
       const side = team === myTeam ? "ally" : "enemy";
       const highlighted = !!tutorialTarget && team === myTeam && row === tutorialTarget.row && (tutorialTarget.col == null || col === tutorialTarget.col) && !unit3;
       const chargeStep = unit3?.deadUntil === null && unit3?.interval > 0 ? Math.floor(Math.max(0, Math.min(1, 1 - (unit3.remaining || 0) / (unit3.interval * 100))) * 8) : null;
-      const appearance = unit3 ? resolveCardAppearance(unit3.name) : null;
+      const appearance = unit3 ? battleCardAppearance(unit3.name, team === myTeam) : null;
       const signature = JSON.stringify([side, unit3?.name, unit3?.hp, unit3?.maxHP, unit3?.mods, unit3?.deadUntil !== null, chargeStep, highlighted, appearance && cardAppearanceKey(appearance)]);
       if (signature !== entry.signature) {
         const newTexture = textureFromCanvas(cardArtwork(unit3, side, col, row, { ...getCosmetics(appearance), highlighted }));
@@ -8632,10 +8902,10 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
 __name(createBattle3D, "createBattle3D");
 
 // src/battle-ui.js
-function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = () => 0) {
+function mountBattle(b, element3, onChange, commandExecutor = null, getTeam2 = () => 0) {
   const myTeam = /* @__PURE__ */ __name(() => getTeam2() ?? 0, "myTeam");
   const perform = /* @__PURE__ */ __name((type, payload) => commandExecutor ? commandExecutor(type, payload) : localBattleCommand(b, type, payload), "perform");
-  element2.innerHTML = `<div class="combat-top"><div><h2>TACTICAL FRONT / \u6226\u95D8\u753B\u9762</h2><p id="battlePhase"></p></div><div class="combat-hp"><span id="combatAlly"></span><span id="combatEnemy"></span></div></div><div class="combat-enemy-title">\u6575\u9663\u3000\u5F8C\u885B\u30FB\u524D\u885B</div><div class="combat-battlefield combat-battlefield-3d" aria-label="\u5965\u884C\u304D\u306E\u3042\u308B\u6226\u95D8\u30A8\u30EA\u30A2"><div class="combat-depth-label">ENEMY TERRITORY <span>\u5F8C\u885B \u2192 \u524D\u885B</span></div><div class="combat-board combat-perspective-enemy" id="combatEnemyBoard"></div><div class="combat-cast-zone" id="combatCast" aria-label="\u6226\u5834\u4E2D\u592E"><small>\u6226\u5834\u4E2D\u592E</small></div><div class="combat-board combat-perspective-ally" id="combatBoard"></div><div class="combat-depth-label combat-depth-ally">YOUR TERRITORY <span>\u524D\u885B \u2192 \u5F8C\u885B</span></div></div><div class="combat-footer"><div id="combatSelection">\u30AB\u30FC\u30C9\u3092\u30C9\u30E9\u30C3\u30B0\u3057\u3066\u4F7F\u3046\uFF0F\u30AF\u30EA\u30C3\u30AF\u3067\u8A73\u7D30\u3092\u898B\u308B</div><div id="combatEvents" aria-live="polite"></div><div class="combat-hand" id="combatHand"></div></div>`;
+  element3.innerHTML = `<div class="combat-top"><div><h2>TACTICAL FRONT / \u6226\u95D8\u753B\u9762</h2><p id="battlePhase"></p></div><div class="combat-hp"><span id="combatAlly"></span><span id="combatEnemy"></span></div></div><div class="combat-enemy-title">\u6575\u9663\u3000\u5F8C\u885B\u30FB\u524D\u885B</div><div class="combat-battlefield combat-battlefield-3d" aria-label="\u5965\u884C\u304D\u306E\u3042\u308B\u6226\u95D8\u30A8\u30EA\u30A2"><div class="combat-depth-label">ENEMY TERRITORY <span>\u5F8C\u885B \u2192 \u524D\u885B</span></div><div class="combat-board combat-perspective-enemy" id="combatEnemyBoard"></div><div class="combat-cast-zone" id="combatCast" aria-label="\u6226\u5834\u4E2D\u592E"><small>\u6226\u5834\u4E2D\u592E</small></div><div class="combat-board combat-perspective-ally" id="combatBoard"></div><div class="combat-depth-label combat-depth-ally">YOUR TERRITORY <span>\u524D\u885B \u2192 \u5F8C\u885B</span></div></div><div class="combat-footer"><div id="combatSelection">\u30AB\u30FC\u30C9\u3092\u30C9\u30E9\u30C3\u30B0\u3057\u3066\u4F7F\u3046\uFF0F\u30AF\u30EA\u30C3\u30AF\u3067\u8A73\u7D30\u3092\u898B\u308B</div><div id="combatEvents" aria-live="polite"></div><div class="combat-hand" id="combatHand"></div></div>`;
   const DISPLAY_KEY = "fcg-battle-display";
   let displayMode = "3d";
   try {
@@ -8646,8 +8916,8 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
   modeButton.type = "button";
   modeButton.className = "combat-mode-toggle";
   modeButton.setAttribute("aria-label", "\u6226\u95D8\u753B\u9762\u306E2D\u30683D\u8868\u793A\u3092\u5207\u308A\u66FF\u3048");
-  element2.querySelector(".combat-top").append(modeButton);
-  const battlefield = element2.querySelector(".combat-battlefield");
+  element3.querySelector(".combat-top").append(modeButton);
+  const battlefield = element3.querySelector(".combat-battlefield");
   function applyDisplayMode() {
     const enabled3D = displayMode === "3d" && Boolean(threeView);
     battlefield.classList.toggle("has-three", enabled3D);
@@ -8668,23 +8938,23 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
     }
     applyDisplayMode();
   };
-  const board = element2.querySelector("#combatBoard"), hand5 = element2.querySelector("#combatHand"), cast = element2.querySelector("#combatCast"), message = element2.querySelector("#combatSelection");
+  const board = element3.querySelector("#combatBoard"), hand5 = element3.querySelector("#combatHand"), cast = element3.querySelector("#combatCast"), message = element3.querySelector("#combatSelection");
   let tutorialTarget = null;
-  element2.addEventListener("fcg:training-target", (e2) => {
+  element3.addEventListener("fcg:training-target", (e2) => {
     tutorialTarget = e2.detail || null;
     threeView?.setTutorialTarget(tutorialTarget);
-    element2.querySelectorAll(".combat-slot.ally").forEach((slot2) => slot2.classList.toggle("training-deploy-target", slot2.dataset.empty === "true" && tutorialTarget?.row === Number(slot2.dataset.row) && (tutorialTarget.col == null || tutorialTarget.col === Number(slot2.dataset.column))));
+    element3.querySelectorAll(".combat-slot.ally").forEach((slot2) => slot2.classList.toggle("training-deploy-target", slot2.dataset.empty === "true" && tutorialTarget?.row === Number(slot2.dataset.row) && (tutorialTarget.col == null || tutorialTarget.col === Number(slot2.dataset.column))));
   });
   let drag = null, ghost = null, pointer = null, lastSignature = "", notice = "", noticeUntil = 0, pending = null;
   let threeView = null;
   const threeContainer = document.createElement("div");
   threeContainer.className = "combat-three-container";
   threeContainer.hidden = true;
-  element2.querySelector(".combat-battlefield").prepend(threeContainer);
+  element3.querySelector(".combat-battlefield").prepend(threeContainer);
   const specialPicker = document.createElement("div");
   specialPicker.className = "combat-picker";
   specialPicker.hidden = true;
-  element2.querySelector(".combat-footer").prepend(specialPicker);
+  element3.querySelector(".combat-footer").prepend(specialPicker);
   function displayPicker() {
     specialPicker.replaceChildren();
     specialPicker.hidden = !pending || !["warehouse", "facility"].includes(pending.type);
@@ -8697,10 +8967,10 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
       if (pending.type === "facility" && (catalog[building.kind]?.resource || building.kind.startsWith("warehouse") || !recipes[building.kind] && !catalog[building.kind]?.module)) continue;
       const stocks = pending.type === "warehouse" ? warehouseStock(building) : [null];
       for (const stock5 of stocks) {
-        const button2 = document.createElement("button");
-        button2.type = "button";
-        button2.textContent = catalog[building.kind].name + " #" + building.id + (stock5 ? "\uFF1A" + stock5.item.name + " \xD7" + stock5.count : "");
-        button2.onclick = () => {
+        const button3 = document.createElement("button");
+        button3.type = "button";
+        button3.textContent = catalog[building.kind].name + " #" + building.id + (stock5 ? "\uFF1A" + stock5.item.name + " \xD7" + stock5.count : "");
+        button3.onclick = () => {
           const result2 = perform("PLAY_CARD", { slot: pending.index, target: { buildingId: building.id, itemKey: stock5?.key } });
           notice = result2.message;
           noticeUntil = Date.now() + 5e3;
@@ -8710,7 +8980,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
           }
           render2(true);
         };
-        specialPicker.append(button2);
+        specialPicker.append(button3);
       }
     }
     if (specialPicker.children.length === 1) {
@@ -8760,7 +9030,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
   const center = /* @__PURE__ */ __name((rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }), "center");
   function clearHighlights() {
     threeView?.setDropMode(false);
-    element2.querySelectorAll(".combat-slot.drop-ready,.combat-slot.drop-hover").forEach((x) => x.classList.remove("drop-ready", "drop-hover"));
+    element3.querySelectorAll(".combat-slot.drop-ready,.combat-slot.drop-hover").forEach((x) => x.classList.remove("drop-ready", "drop-hover"));
     cast.classList.remove("drop-ready", "drop-hover");
   }
   __name(clearHighlights, "clearHighlights");
@@ -8833,7 +9103,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
         const ok = perform("DEPLOY_UNIT", { slot: index, column: col, row }).ok;
         result2 = { ok, message: ok ? "\u30E6\u30CB\u30C3\u30C8\u3092\u914D\u7F6E\u3057\u307E\u3057\u305F" : "\u914D\u7F6E\u3067\u304D\u307E\u305B\u3093\uFF08\u7A7A\u304D\u30DE\u30B9\u3068\u624B\u672D\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\uFF09" };
       }
-    } else if (element2.querySelector(".combat-battlefield").getBoundingClientRect().top <= y && y <= element2.querySelector(".combat-battlefield").getBoundingClientRect().bottom) {
+    } else if (element3.querySelector(".combat-battlefield").getBoundingClientRect().top <= y && y <= element3.querySelector(".combat-battlefield").getBoundingClientRect().bottom) {
       result2 = perform("PLAY_CARD", { slot: index });
       if (result2.needsTarget) {
         pending = { index, name: itemName(b.factory.hand[index]), phase: "target", type: result2.targetType };
@@ -8909,7 +9179,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
     return true;
   }
   __name(chooseSlot, "chooseSlot");
-  element2.addEventListener("keydown", (e2) => {
+  element3.addEventListener("keydown", (e2) => {
     if (e2.key === "Escape") {
       pending = null;
       notice = "\u5BFE\u8C61\u9078\u629E\u3092\u4E2D\u6B62\u3057\u307E\u3057\u305F";
@@ -8918,7 +9188,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
     }
   });
   function selectThreeSlot(team, col, row) {
-    const slot2 = (team === myTeam() ? board : element2.querySelector("#combatEnemyBoard")).querySelector(`.combat-slot[data-column="${col}"][data-row="${row}"]`);
+    const slot2 = (team === myTeam() ? board : element3.querySelector("#combatEnemyBoard")).querySelector(`.combat-slot[data-column="${col}"][data-row="${row}"]`);
     slot2?.click();
   }
   __name(selectThreeSlot, "selectThreeSlot");
@@ -8932,11 +9202,11 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
   }).catch((error) => console.warn("3D fallback:", error));
   function render2(force = false) {
     const remaining = Math.max(0, Math.ceil(b.ready - b.time));
-    element2.querySelector("#battlePhase").textContent = b.victor ? b.victor === "draw" ? "\u5F15\u304D\u5206\u3051" : b.multiplayer ? b.victor === "team" + myTeam() ? "\u52DD\u5229" : "\u6557\u5317" : { cpu: "\u6557\u5317", player: "\u52DD\u5229" }[b.victor] : remaining > 0 ? `\u6E96\u5099\u6642\u9593 \u6B8B\u308A${remaining}\u79D2 \u2014 \u5DE5\u5834\u306F\u7A3C\u50CD\u4E2D` : `\u6226\u95D8\u4E2D \u30FB${Math.floor(b.time - b.ready)}\u79D2`;
-    element2.querySelector("#combatAlly").textContent = `\u81EA\u8ECDHP ${b.health[myTeam()]}/${b.maxHealth}`;
-    element2.querySelector("#combatEnemy").textContent = `\u6575HP ${b.health[1 - myTeam()]}/${b.maxHealth}`;
+    element3.querySelector("#battlePhase").textContent = b.victor ? b.victor === "draw" ? "\u5F15\u304D\u5206\u3051" : b.multiplayer ? b.victor === "team" + myTeam() ? "\u52DD\u5229" : "\u6557\u5317" : { cpu: "\u6557\u5317", player: "\u52DD\u5229" }[b.victor] : remaining > 0 ? `\u6E96\u5099\u6642\u9593 \u6B8B\u308A${remaining}\u79D2 \u2014 \u5DE5\u5834\u306F\u7A3C\u50CD\u4E2D` : `\u6226\u95D8\u4E2D \u30FB${Math.floor(b.time - b.ready)}\u79D2`;
+    element3.querySelector("#combatAlly").textContent = `\u81EA\u8ECDHP ${b.health[myTeam()]}/${b.maxHealth}`;
+    element3.querySelector("#combatEnemy").textContent = `\u6575HP ${b.health[1 - myTeam()]}/${b.maxHealth}`;
     if (drag || pointer) return;
-    const enemyBoard = element2.querySelector("#combatEnemyBoard");
+    const enemyBoard = element3.querySelector("#combatEnemyBoard");
     let slotIx = [0, 0];
     for (const team of [1 - myTeam(), myTeam()]) for (const row of team === myTeam() ? [0, 1] : [1, 0]) for (let col = 0; col < 5; col++) {
       const u = b.units[team][col][row];
@@ -8956,14 +9226,14 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
       slot2.dataset.row = row;
       slot2.dataset.empty = String(!u);
       slot2.classList.toggle("training-deploy-target", !u && team === myTeam() && tutorialTarget?.row === row && (tutorialTarget.col == null || tutorialTarget.col === col));
-      renderBattleCardSlot(slot2, u, b.time, col, row);
+      renderBattleCardSlot(slot2, u, b.time, col, row, u ? battleCardAppearance(u.name, team === myTeam()) : null);
       slot2.onclick = () => {
         if (pending) {
           chooseSlot(team, col, row);
           return;
         }
         if (u) {
-          openCardDetail({ name: u.name, mods: u.mods, stats: { hp: b.stats[u.name]?.hp ?? u.maxHP, attack: u.baseAttack, interval: u.interval }, currentStats: { hp: u.hp, attack: u.baseAttack, interval: u.interval } });
+          openCardDetail({ name: u.name, mods: u.mods, stats: { hp: b.stats[u.name]?.hp ?? u.maxHP, attack: u.baseAttack, interval: u.interval }, currentStats: { hp: u.hp, attack: u.baseAttack, interval: u.interval } }, { standardAppearance: team !== myTeam() });
           if (team === myTeam() && u.hp > 0) {
             const detail2 = document.getElementById("cardDetailPanel");
             if (detail2) {
@@ -9001,7 +9271,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
       });
     }
     message.textContent = pending ? `${pending.name}\uFF1A${pending.phase === "destination" ? "\u79FB\u52D5\u5148\u306E\u7A7A\u304D\u30DE\u30B9" : "\u5BFE\u8C61\uFF08\u307E\u305F\u306F\u5217\uFF09"}\u3092\u30AF\u30EA\u30C3\u30AF\u3057\u3066\u304F\u3060\u3055\u3044\u3002\u30AD\u30E3\u30F3\u30BB\u30EB\u306F\u4E0B\u306E\u30DC\u30BF\u30F3\u3002` : Date.now() < noticeUntil ? notice : "\u30E6\u30CB\u30C3\u30C8\u306F\u5473\u65B9\u30DE\u30B9\u3078\u30C9\u30E9\u30C3\u30B0\uFF0F\u88DC\u52A9\u306F\u6226\u5834\u4E2D\u592E\u3078\u3002\u30AF\u30EA\u30C3\u30AF\u3067\u8A73\u7D30";
-    element2.querySelector("#combatEvents").textContent = b.events.join(" / ");
+    element3.querySelector("#combatEvents").textContent = b.events.join(" / ");
     if (!threeContainer.hidden) threeView?.update();
   }
   __name(render2, "render");
@@ -9013,7 +9283,7 @@ function mountBattle(b, element2, onChange, commandExecutor = null, getTeam2 = (
     pending = null;
     render2(true);
   };
-  element2.querySelector(".combat-footer").prepend(cancel);
+  element3.querySelector(".combat-footer").prepend(cancel);
   function updateCancel() {
     cancel.hidden = !pending;
     displayPicker();
@@ -9063,9 +9333,9 @@ function createGameModal({ overlay: overlay2, panel: panel2, onReset = /* @__PUR
     panel2.replaceChildren();
     const bar = elem("div", "modal-heading");
     bar.append(elem("h2", "", title));
-    const button2 = elem("button", "", "\xD7");
-    button2.onclick = close2;
-    bar.append(button2);
+    const button3 = elem("button", "", "\xD7");
+    button3.onclick = close2;
+    bar.append(button3);
     panel2.append(bar);
     overlay2.hidden = false;
     return panel2;
@@ -9164,15 +9434,15 @@ function createFactoryActionModals({
         editor.append(tile);
       }
       for (let i = 0; i < 4; i++) {
-        const button2 = elem("button", "boundary" + (enabled[i] ? " joined" : " separated"), enabled[i] ? "\u3064\u306A\u3050" : "\u533A\u5207\u308B");
-        button2.dataset.shippingEdge = i;
-        button2.style.gridColumn = boundaryPositions[i][0];
-        button2.style.gridRow = boundaryPositions[i][1];
-        button2.onclick = () => {
+        const button3 = elem("button", "boundary" + (enabled[i] ? " joined" : " separated"), enabled[i] ? "\u3064\u306A\u3050" : "\u533A\u5207\u308B");
+        button3.dataset.shippingEdge = i;
+        button3.style.gridColumn = boundaryPositions[i][0];
+        button3.style.gridRow = boundaryPositions[i][1];
+        button3.onclick = () => {
           enabled[i] = !enabled[i];
           render2();
         };
-        editor.append(button2);
+        editor.append(button3);
       }
       scroll.querySelector(".shipping-summary")?.remove();
       scroll.append(elem(
@@ -9620,12 +9890,12 @@ __name(warehouseInputs, "warehouseInputs");
 // src/facility-special-ui.js
 function appendRemove(right, getBuilding, confirmRemove2) {
   const foot = elem("div", "facility-footer");
-  const button2 = elem("button", "danger", "\u65BD\u8A2D\u3092\u64A4\u53BB");
-  button2.onclick = () => {
+  const button3 = elem("button", "danger", "\u65BD\u8A2D\u3092\u64A4\u53BB");
+  button3.onclick = () => {
     const b = getBuilding();
     confirmRemove2(b.x, b.y);
   };
-  foot.append(button2);
+  foot.append(button3);
   right.append(foot);
 }
 __name(appendRemove, "appendRemove");
@@ -10200,13 +10470,13 @@ function createBuildDock({
     cards2.replaceChildren();
     for (const kind of BUILD_GROUPS[category]) {
       const v = catalog[kind];
-      const button2 = document.createElement("button");
-      button2.type = "button";
-      button2.dataset.kind = kind;
-      button2.className = "build-card" + (tool === "build" && selectedKind === kind ? " active" : "");
-      button2.innerHTML = `<span class="symbol">${v.resource ? "\u25C6" : kind.includes("warehouse") ? "\u25A4" : "\u25A3"}</span><span><span class="name">${v.name}</span><small>${v.size.join("\xD7")} \u30FB\u8CC7\u6750 ${v.cost}</small></span>`;
-      button2.onclick = () => onSelectKind(kind);
-      cards2.append(button2);
+      const button3 = document.createElement("button");
+      button3.type = "button";
+      button3.dataset.kind = kind;
+      button3.className = "build-card" + (tool === "build" && selectedKind === kind ? " active" : "");
+      button3.innerHTML = `<span class="symbol">${v.resource ? "\u25C6" : kind.includes("warehouse") ? "\u25A4" : "\u25A3"}</span><span><span class="name">${v.name}</span><small>${v.size.join("\xD7")} \u30FB\u8CC7\u6750 ${v.cost}</small></span>`;
+      button3.onclick = () => onSelectKind(kind);
+      cards2.append(button3);
     }
     for (const tab of tabs) tab.classList.toggle("active", tab.dataset.category === category);
   }
@@ -10257,15 +10527,15 @@ function createFloatingActions({
   function show(actions2 = []) {
     bar.replaceChildren();
     for (const { symbol, title, run } of actions2) {
-      const button2 = elem("button", "float-button", symbol);
-      button2.type = "button";
-      button2.title = title;
-      button2.setAttribute("aria-label", title);
-      button2.onclick = (event) => {
+      const button3 = elem("button", "float-button", symbol);
+      button3.type = "button";
+      button3.title = title;
+      button3.setAttribute("aria-label", title);
+      button3.onclick = (event) => {
         event.stopPropagation();
         run();
       };
-      bar.append(button2);
+      bar.append(button3);
     }
     bar.hidden = actions2.length === 0;
     position();
@@ -11194,7 +11464,7 @@ function createGameSessionController({
 __name(createGameSessionController, "createGameSessionController");
 
 // src/game-screen-controller.js
-function createGameScreenController({ factory: factory2, battle: battle3, dock, floating, button: button2, renderBattle, canSwitch = /* @__PURE__ */ __name(() => true, "canSwitch") }) {
+function createGameScreenController({ factory: factory2, battle: battle3, dock, floating, button: button3, renderBattle, canSwitch = /* @__PURE__ */ __name(() => true, "canSwitch") }) {
   let current2 = "factory";
   let interactive = false;
   function syncFloating() {
@@ -11212,7 +11482,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
     factory2.hidden = inBattle;
     dock.hidden = inBattle;
     syncFloating();
-    button2.textContent = inBattle ? "\u25A6 \u5DE5\u696D\u753B\u9762\u3078\u623B\u308B" : "\u2694 \u6226\u95D8\u753B\u9762";
+    button3.textContent = inBattle ? "\u25A6 \u5DE5\u696D\u753B\u9762\u3078\u623B\u308B" : "\u2694 \u6226\u95D8\u753B\u9762";
     if (inBattle && changed) renderBattle();
   }
   __name(show, "show");
@@ -11221,7 +11491,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
     for (const node3 of [factory2, battle3, dock]) {
       if (node3) node3.inert = !enabled;
     }
-    button2.disabled = !enabled;
+    button3.disabled = !enabled;
     syncFloating();
   }
   __name(setInteractive, "setInteractive");
@@ -11233,7 +11503,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
     show("battle");
   }
   __name(showBattle, "showBattle");
-  button2.onclick = () => {
+  button3.onclick = () => {
     if (canSwitch()) show(current2 === "battle" ? "factory" : "battle");
   };
   showFactory();
@@ -11244,7 +11514,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
 __name(createGameScreenController, "createGameScreenController");
 
 // src/app.js
-console.info("[Factory Card Game] v4.8.0-alpha.3.46");
+console.info("[Factory Card Game] v4.8.0-alpha.3.59");
 var session = null;
 var state = initialState();
 var battle2 = createBattle(state);
