@@ -8478,6 +8478,29 @@ function createOnlineAdapter({
 }
 __name(createOnlineAdapter, "createOnlineAdapter");
 
+// src/battle-card-status.js
+var clamp01 = /* @__PURE__ */ __name((value) => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0, "clamp01");
+function battleCardStatus(unit3, time = 0) {
+  const hasRemovalDeadline = Number.isFinite(unit3.deadUntil);
+  const removing = unit3.hp <= 0 || hasRemovalDeadline;
+  const hpFraction = removing || !(unit3.maxHP > 0) ? 0 : clamp01(unit3.hp / unit3.maxHP);
+  const reloadVisible = !removing && Number.isFinite(unit3.interval) && unit3.interval > 0;
+  const reloadFraction = reloadVisible ? clamp01(1 - unit3.remaining / (unit3.interval * 100)) : 0;
+  const removalSeconds = removing && hasRemovalDeadline ? Math.max(0, Math.ceil(unit3.deadUntil - time)) : null;
+  return { removing, hpFraction, reloadVisible, reloadFraction, removalSeconds };
+}
+__name(battleCardStatus, "battleCardStatus");
+var RELOAD_TEXTURE_STEPS = 24;
+function battleCardTextureStatus(status2) {
+  return [
+    status2.removing,
+    status2.hpFraction,
+    status2.removalSeconds,
+    status2.reloadVisible ? Math.floor(status2.reloadFraction * RELOAD_TEXTURE_STEPS) : null
+  ];
+}
+__name(battleCardTextureStatus, "battleCardTextureStatus");
+
 // src/battle-card-dom.js
 var node2 = /* @__PURE__ */ __name((tag, className, text = "") => {
   const element3 = document.createElement(tag);
@@ -8504,37 +8527,50 @@ function renderBattleCardSlot(slot2, unit3, time, column, row, appearance = unit
     const mods2 = node2("span", "combat-card-mods", modsText(unit3.mods));
     const dim = node2("span", "combat-card-dim");
     dim.setAttribute("aria-hidden", "true");
+    const reload = node2("span", "combat-card-reload");
+    reload.setAttribute("aria-hidden", "true");
     const bottom = node2("span", "combat-card-bottom");
     const hp2 = node2("span", "combat-card-hptext");
-    const health = node2("span", "combat-unit-health");
-    const bar = node2("i", "");
-    health.append(bar);
-    bottom.append(hp2, health);
-    face2.append(name, fallback, mods2, dim, bottom);
+    bottom.append(hp2);
+    face2.append(fallback, dim, reload, name, mods2, bottom);
     slot2.replaceChildren(face2);
-    view = { signature, dim, hp: hp2, bar, bottom, dead: null };
+    view = { signature, face: face2, dim, reload, hp: hp2, dead: null, countdown: null };
     views.set(slot2, view);
   }
   if (!unit3) return;
-  const charge = unit3.deadUntil !== null ? 0 : unit3.interval ? Math.min(100, Math.max(0, 100 * (1 - unit3.remaining / (unit3.interval * 100)))) : 100;
+  const status2 = battleCardStatus(unit3, time);
+  const damage = (1 - status2.hpFraction) * 100;
+  if (view.damage !== damage) {
+    view.dim.style.setProperty("--hp-lost", damage + "%");
+    view.damage = damage;
+  }
+  if (view.reload.hidden !== !status2.reloadVisible) view.reload.hidden = !status2.reloadVisible;
+  const charge = status2.reloadFraction * 100;
   if (view.charge !== charge) {
-    view.dim.style.setProperty("--charge", charge + "%");
+    view.reload.style.setProperty("--reload-progress", charge + "%");
     view.charge = charge;
   }
   const hp = `HP ${unit3.hp}/${unit3.maxHP}`;
   if (view.hp.textContent !== hp) view.hp.textContent = hp;
-  const width = `${unit3.maxHP ? 100 * unit3.hp / unit3.maxHP : 0}%`;
-  if (view.bar.style.width !== width) view.bar.style.width = width;
-  if (unit3.deadUntil !== null) {
+  if (view.removing !== status2.removing) {
+    view.face.dataset.removing = String(status2.removing);
+    view.removing = status2.removing;
+  }
+  if (status2.removing) {
     if (!view.dead) {
       view.dead = node2("span", "combat-card-dead");
-      view.bottom.append(view.dead);
+      const stop = node2("span", "combat-card-stop");
+      stop.setAttribute("aria-hidden", "true");
+      view.countdown = node2("span", "combat-card-countdown");
+      view.dead.append(stop, view.countdown);
+      view.face.append(view.dead);
     }
-    const label = `\u64A4\u53BB ${Math.max(0, Math.ceil(unit3.deadUntil - time))}\u79D2`;
-    if (view.dead.textContent !== label) view.dead.textContent = label;
+    const label = status2.removalSeconds === null ? "\u64A4\u53BB\u5F85\u3061" : `\u64A4\u53BB ${status2.removalSeconds}\u79D2`;
+    if (view.countdown.textContent !== label) view.countdown.textContent = label;
   } else if (view.dead) {
     view.dead.remove();
     view.dead = null;
+    view.countdown = null;
   }
 }
 __name(renderBattleCardSlot, "renderBattleCardSlot");
@@ -8554,10 +8590,52 @@ function coverRect(sourceWidth, sourceHeight, width, height) {
   return [(sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2, cropWidth, cropHeight];
 }
 __name(coverRect, "coverRect");
-function cardArtwork(unit3, team, col, row, { illustration = null, frame = null, highlighted = false } = {}) {
-  const canvas = document.createElement("canvas");
-  canvas.width = CARD_TEXTURE_WIDTH;
-  canvas.height = CARD_TEXTURE_HEIGHT;
+function drawReloadRing(ctx, width, height, progress) {
+  const x = width / 2, y = height / 2, radius = width * 0.276;
+  ctx.lineWidth = width * 0.06;
+  ctx.lineCap = "butt";
+  ctx.strokeStyle = "rgba(10,23,32,.48)";
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  if (progress > 0) {
+    ctx.strokeStyle = "rgba(220,244,252,.85)";
+    ctx.beginPath();
+    ctx.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+    ctx.stroke();
+  }
+}
+__name(drawReloadRing, "drawReloadRing");
+function drawRemoval(ctx, width, height, seconds) {
+  const size = width * 0.4, x = (width - size) / 2, y = height * 0.39;
+  const points = [[0.29, 0], [0.71, 0], [1, 0.29], [1, 0.71], [0.71, 1], [0.29, 1], [0, 0.71], [0, 0.29]];
+  ctx.fillStyle = "#db5257";
+  ctx.beginPath();
+  for (const [index, [px, py]] of points.entries()) {
+    if (index === 0) ctx.moveTo(x + size * px, y + size * py);
+    else ctx.lineTo(x + size * px, y + size * py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(x + size * 0.24, y + size * 0.42, size * 0.52, size * 0.16);
+  ctx.fillStyle = "rgba(8,16,23,.88)";
+  ctx.fillRect(width * 0.21, y + size + width * 0.032, width * 0.58, width * 0.13);
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold ${width * 0.084}px sans-serif`;
+  ctx.fillText(seconds === null ? "\u64A4\u53BB\u5F85\u3061" : `\u64A4\u53BB ${seconds}\u79D2`, width / 2, y + size + width * 0.127, width * 0.54);
+}
+__name(drawRemoval, "drawRemoval");
+function cardArtwork(unit3, team, col, row, {
+  illustration = null,
+  frame = null,
+  highlighted = false,
+  time = 0,
+  canvas: existingCanvas = null
+} = {}) {
+  const canvas = existingCanvas || document.createElement("canvas");
+  if (canvas.width !== CARD_TEXTURE_WIDTH) canvas.width = CARD_TEXTURE_WIDTH;
+  if (canvas.height !== CARD_TEXTURE_HEIGHT) canvas.height = CARD_TEXTURE_HEIGHT;
   const ctx = canvas.getContext("2d");
   const colors2 = THEME[team];
   const scaleUnit = canvas.width / 256;
@@ -8570,12 +8648,15 @@ function cardArtwork(unit3, team, col, row, { illustration = null, frame = null,
     ctx.drawImage(illustration, ...coverRect(illustration.width, illustration.height, width, height), 0, 0, width, height);
   }
   if (unit3 && frame && frame.width > 0 && frame.height > 0) ctx.drawImage(frame, 0, 0, width, height);
-  ctx.strokeStyle = highlighted ? "#ffe37a" : colors2.border;
-  ctx.lineWidth = highlighted ? px(14) : px(10);
-  ctx.strokeRect(px(5), px(5), width - px(10), height - px(10));
+  const drawRim = /* @__PURE__ */ __name(() => {
+    ctx.strokeStyle = highlighted ? "#ffe37a" : colors2.border;
+    ctx.lineWidth = highlighted ? px(14) : px(10);
+    ctx.strokeRect(px(5), px(5), width - px(10), height - px(10));
+  }, "drawRim");
   ctx.fillStyle = "#e6f5ff";
   ctx.textAlign = "center";
   if (!unit3) {
+    drawRim();
     ctx.font = `${px(22)}px sans-serif`;
     ctx.fillText(`${col + 1}\u5217 ${row ? "\u5F8C\u885B" : "\u524D\u885B"}`, width / 2, px(141));
     ctx.font = `${px(62)}px sans-serif`;
@@ -8586,11 +8667,13 @@ function cardArtwork(unit3, team, col, row, { illustration = null, frame = null,
     ctx.font = `${px(72)}px sans-serif`;
     ctx.fillText(unit3.mods?.includes("attack") ? "\u2694" : unit3.mods?.includes("hp") ? "\u25C6" : "\u2726", width / 2, px(206));
   }
-  if (unit3.deadUntil === null && unit3.interval > 0) {
-    const charge = Math.max(0, Math.min(1, 1 - (unit3.remaining || 0) / (unit3.interval * 100)));
-    ctx.fillStyle = "rgba(5,13,22,0.58)";
-    ctx.fillRect(0, 0, width, height * (1 - charge));
+  const status2 = battleCardStatus(unit3, time);
+  if (status2.hpFraction < 1) {
+    ctx.fillStyle = status2.removing ? "rgba(5,13,22,.85)" : "rgba(5,13,22,.67)";
+    ctx.fillRect(0, 0, width, height * (1 - status2.hpFraction));
   }
+  if (status2.reloadVisible) drawReloadRing(ctx, width, height, status2.reloadFraction);
+  drawRim();
   if (hasArt) {
     const gradient = ctx.createLinearGradient(0, px(8), 0, px(66));
     gradient.addColorStop(0, "rgba(5,13,22,0.94)");
@@ -8598,7 +8681,7 @@ function cardArtwork(unit3, team, col, row, { illustration = null, frame = null,
     ctx.fillStyle = gradient;
     ctx.fillRect(px(10), px(10), width - px(20), px(65));
     ctx.fillStyle = "rgba(5,13,22,0.78)";
-    ctx.fillRect(px(14), px(283), width - px(28), px(59));
+    ctx.fillRect(px(10), px(313), width - px(20), px(34));
   }
   ctx.fillStyle = "#e6f5ff";
   ctx.font = `bold ${px(19)}px sans-serif`;
@@ -8613,11 +8696,8 @@ function cardArtwork(unit3, team, col, row, { illustration = null, frame = null,
   }
   ctx.fillStyle = "#e6f5ff";
   ctx.font = `bold ${px(20)}px sans-serif`;
-  ctx.fillText(`HP ${unit3.hp}/${unit3.maxHP}`, width / 2, px(306), px(232));
-  ctx.fillStyle = "#142734";
-  ctx.fillRect(px(19), px(323), px(218), px(12));
-  ctx.fillStyle = "#60d7ae";
-  ctx.fillRect(px(19), px(323), px(218) * (unit3.maxHP ? Math.max(0, unit3.hp / unit3.maxHP) : 0), px(12));
+  ctx.fillText(`HP ${unit3.hp}/${unit3.maxHP}`, width / 2, px(336), px(232));
+  if (status2.removing) drawRemoval(ctx, width, height, status2.removalSeconds);
   return canvas;
 }
 __name(cardArtwork, "cardArtwork");
@@ -8817,14 +8897,18 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
       const unit3 = battle3.units[team]?.[col]?.[row] || null;
       const side = team === myTeam ? "ally" : "enemy";
       const highlighted = !!tutorialTarget && team === myTeam && row === tutorialTarget.row && (tutorialTarget.col == null || col === tutorialTarget.col) && !unit3;
-      const chargeStep = unit3?.deadUntil === null && unit3?.interval > 0 ? Math.floor(Math.max(0, Math.min(1, 1 - (unit3.remaining || 0) / (unit3.interval * 100))) * 8) : null;
+      const status2 = unit3 ? battleCardTextureStatus(battleCardStatus(unit3, battle3.time)) : null;
       const appearance = unit3 ? battleCardAppearance(unit3.name, team === myTeam) : null;
-      const signature = JSON.stringify([side, unit3?.name, unit3?.hp, unit3?.maxHP, unit3?.mods, unit3?.deadUntil !== null, chargeStep, highlighted, appearance && cardAppearanceKey(appearance)]);
+      const signature = JSON.stringify([side, unit3?.name, unit3?.hp, unit3?.maxHP, unit3?.mods, status2, highlighted, appearance && cardAppearanceKey(appearance)]);
       if (signature !== entry.signature) {
-        const newTexture = textureFromCanvas(cardArtwork(unit3, side, col, row, { ...getCosmetics(appearance), highlighted }));
-        entry.mesh.material.map?.dispose();
-        entry.mesh.material.map = newTexture;
-        entry.mesh.material.needsUpdate = true;
+        const texture = entry.mesh.material.map;
+        cardArtwork(unit3, side, col, row, {
+          ...getCosmetics(appearance),
+          highlighted,
+          time: battle3.time,
+          canvas: texture.image
+        });
+        texture.needsUpdate = true;
         entry.signature = signature;
       }
     }
@@ -11514,7 +11598,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
 __name(createGameScreenController, "createGameScreenController");
 
 // src/app.js
-console.info("[Factory Card Game] v4.8.0-alpha.3.59");
+console.info("[Factory Card Game] v4.8.0-alpha.3.60");
 var session = null;
 var state = initialState();
 var battle2 = createBattle(state);

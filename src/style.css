@@ -1708,10 +1708,6 @@ body{
 .combat-slot.ally{
   background:#1b4653
 }
-.combat-slot.dead{
-  opacity:.55;
-  filter:grayscale(.5)
-}
 .combat-slot strong{
   font-size:clamp(10px,1.4vw,16px)
 }
@@ -2230,7 +2226,7 @@ body{
   }
 }
 
-/* v1.9 combat cards: same 5:7 ratio as the shared card, with reload shown as a rising brightness field. */
+/* v1.9 combat cards: same 5:7 ratio as the shared card, with independent HP shading and reload ring. */
 .combat-board{
   align-items:start;
   justify-items:stretch;
@@ -2266,6 +2262,7 @@ body{
   background:linear-gradient(155deg,#704c5b,#462c3a 60%,#321e2e)
 }
 .combat-card-name{
+  position:relative;
   font-size:clamp(8px,1.1vw,13px);
   font-weight:750;
   text-align:center;
@@ -2294,11 +2291,31 @@ body{
 }
 .combat-card-dim{
   position:absolute;
-  inset:0;
+  top:0;
+  left:0;
+  right:0;
+  height:var(--hp-lost,0%);
   pointer-events:none;
   z-index:2;
-  background:linear-gradient(to top,transparent var(--charge),rgba(5,13,22,.58) var(--charge));
-  transition:background 80ms linear
+  background:rgba(5,13,22,.67);
+  transition:height 90ms linear
+}
+.combat-card-reload{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:62%;
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  z-index:3;
+  border-radius:50%;
+  pointer-events:none;
+  background:conic-gradient(rgba(220,244,252,.85) 0 var(--reload-progress,0%),rgba(10,23,32,.48) var(--reload-progress,0%) 100%);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 77%,#000 80% 99%,transparent 100%);
+  mask:radial-gradient(circle closest-side,transparent 0 77%,#000 80% 99%,transparent 100%)
+}
+.combat-card-reload[hidden]{
+  display:none!important
 }
 .combat-card-bottom{
   position:absolute;
@@ -2320,20 +2337,55 @@ body{
   font-weight:650;
   text-align:center
 }
-.combat-card-bottom .combat-unit-health{
-  height:6px;
-  width:100%;
-  flex:none
+.combat-card-face[data-removing="true"] .combat-card-dim{
+  background:rgba(5,13,22,.85);
+  transition:none
 }
 .combat-card-dead{
-  color:#ffe0a0;
-  font-size:9px
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  transform:translateY(-50%);
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  gap:3px;
+  z-index:5;
+  pointer-events:none
 }
-.combat-slot.dead .combat-card-dim{
-  background:rgba(12,17,24,.7)
+.combat-card-stop{
+  position:relative;
+  display:block;
+  width:40%;
+  aspect-ratio:1;
+  background:#db5257;
+  clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)
 }
-.combat-slot.dead .combat-card-face{
-  filter:grayscale(.5)
+.combat-card-stop::after{
+  content:"";
+  position:absolute;
+  top:42%;
+  left:24%;
+  width:52%;
+  height:16%;
+  background:#fff;
+  border-radius:2px
+}
+.combat-card-countdown{
+  font-size:clamp(9px,1.2vw,15px);
+  font-weight:800;
+  color:#fff;
+  background:rgba(8,16,23,.88);
+  border-radius:3px;
+  padding:2px 4px;
+  text-align:center;
+  white-space:nowrap
+}
+@media(prefers-reduced-motion:reduce){
+  .combat-card-dim{
+    transition:none
+  }
 }
 .combat-slot.drop-ready{
   outline:2px solid #76deb7;
@@ -3739,10 +3791,6 @@ body{
   object-fit:contain;
   object-position:center;
   z-index:1
-}
-.combat-card-name,.combat-card-bottom,.combat-card-mods{
-  z-index:3;
-  position:relative
 }
 @media(max-height:650px) and (orientation:landscape){
   .combat-battlefield-3d{padding:2px 5px;--lane-gap:2px}
