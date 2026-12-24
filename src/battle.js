@@ -1,4 +1,5 @@
 import {BATTLE_RULES} from './rules-config.js';
+import {recordBattleImpact} from './battle-visual-events.js';
 import {randomIndex} from './random.js';
 import {recipes} from './production-catalog.js';
 import {catalog} from './facility-catalog.js';
@@ -223,7 +224,9 @@ export function advanceBattle(b, dt, onEffect = null) {
     const totals = new Map();
     for (const effect of effects) {
         if (effect.kind === 'core') {
-            b.health[effect.team] = Math.max(0, b.health[effect.team] - effect.damage);
+            const before = b.health[effect.team];
+            b.health[effect.team] = Math.max(0, before - effect.damage);
+            recordBattleImpact(b, {team: effect.team}, 'damage', before - b.health[effect.team]);
             continue;
         }
         const id = effect.target.id;
@@ -232,7 +235,14 @@ export function advanceBattle(b, dt, onEffect = null) {
         totals.set(id, data)
     }
     for (const {unit, damage, heal} of totals.values()) {
-        unit.hp = Math.min(unit.maxHP, Math.max(0, unit.hp + heal - damage));
+        const before = unit.hp;
+        unit.hp = Math.min(unit.maxHP, Math.max(0, before + heal - damage));
+        // Report effective healing and damage separately even within one tick;
+        // their signed sum is the actual HP change after clamping.
+        const effectiveHeal = Math.min(heal, Math.max(0, unit.maxHP - before + damage));
+        const effectiveDamage = Math.min(damage, before + effectiveHeal);
+        recordBattleImpact(b, unit, 'damage', effectiveDamage);
+        recordBattleImpact(b, unit, 'heal', effectiveHeal);
         if (unit.hp === 0) {
             unit.deadUntil = b.time + 10;
             b.events.unshift(`${unit.name} 撃破`);
@@ -334,12 +344,16 @@ export function activateSupportFromHand(b, index, targetSpec = null, actor = 0) 
         return {ok: true, message};
     }
     if (name === '応急処置') {
-        u.hp = Math.min(u.maxHP, u.hp + SUPPORT_BALANCE.firstAidHeal);
+        const before = u.hp;
+        u.hp = Math.min(u.maxHP, before + SUPPORT_BALANCE.firstAidHeal);
+        recordBattleImpact(b, u, 'heal', u.hp - before);
         return commit(b, index, name, `${u.name}を回復`)
     }
     if (['集中砲撃', '対装甲ロケット', '対歩兵爆撃'].includes(name)) {
         let damage = name === '集中砲撃' ? SUPPORT_BALANCE.artilleryDamage : name === '対装甲ロケット' ? (u.tags.includes('車両') ? SUPPORT_BALANCE.antiArmor.vehicle : SUPPORT_BALANCE.antiArmor.other) : (u.tags.includes('歩兵') ? SUPPORT_BALANCE.antiInfantry.infantry : SUPPORT_BALANCE.antiInfantry.other);
-        u.hp = Math.max(0, u.hp - damage);
+        const before = u.hp;
+        u.hp = Math.max(0, before - damage);
+        recordBattleImpact(b, u, 'damage', before - u.hp);
         if (u.hp === 0) u.deadUntil = b.time + BATTLE_RULES.debrisSeconds;
         return commit(b, index, name, `${u.name}へ${damage}確定ダメージ`);
     }

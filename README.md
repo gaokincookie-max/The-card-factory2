@@ -1,4 +1,4 @@
-# Factory Card Game 4.8.0-alpha.3.60（公開用）
+# Factory Card Game 4.8.0-alpha.3.61（公開用）
 
 このZIPはGitHub Pages / Render向けの公開用ビルドです。ゲームの開発、バランス変更、CSS・カード外観の修正は **full ZIP** のソースで行い、毎回そこから公開用を生成してください。
 

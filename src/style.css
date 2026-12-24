@@ -2462,6 +2462,69 @@ body{
   }
 }
 
+/* Alpha 3.61: board-local impact feedback. No new hit area or layout box. */
+#combatAlly,#combatEnemy{
+  position:relative
+}
+.combat-impact{
+  position:absolute;
+  inset:0;
+  z-index:12;
+  pointer-events:none;
+  display:block;
+  overflow:hidden;
+  border-radius:inherit;
+  color:#ff877e
+}
+.combat-impact.heal{
+  color:#8df5ac
+}
+#combatAlly .combat-impact,#combatEnemy .combat-impact{
+  overflow:visible
+}
+.combat-impact-flash{
+  position:absolute;
+  inset:0;
+  background:currentColor;
+  opacity:0;
+  animation:combat-hit-flash 240ms ease-out both
+}
+.combat-impact-number{
+  position:absolute;
+  top:52%;
+  left:50%;
+  line-height:1;
+  font-size:var(--impact-font,clamp(12px,2.6vmin,29px));
+  font-weight:900;
+  color:inherit;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  text-shadow:0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000,0 -1px 2px #000;
+  animation:combat-hit-number 650ms ease-out both
+}
+.combat-impact.heal .combat-impact-number{
+  left:65%
+}
+@keyframes combat-hit-flash{
+  0%{opacity:.35}
+  100%{opacity:0}
+}
+@keyframes combat-hit-number{
+  0%{transform:translate(-50%,-35%) scale(.88);opacity:1}
+  18%{transform:translate(-50%,-55%) scale(1.12);opacity:1}
+  65%{opacity:1}
+  100%{transform:translate(-50%,-180%) scale(.96);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .combat-impact-flash{
+    animation:none
+  }
+  .combat-impact-number{
+    animation:none;
+    transform:translate(-50%,-50%)
+  }
+}
+
 /* Keep the recipe-confirm action visible on the very first row, no scrolling needed. */
 .facility-right-top{
   display:flex;

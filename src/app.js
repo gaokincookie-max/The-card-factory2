@@ -1395,6 +1395,35 @@ function warmTrainingFactory(factory2, maxTicks, until = () => false) {
 }
 __name(warmTrainingFactory, "warmTrainingFactory");
 
+// src/battle-visual-events.js
+var streams = /* @__PURE__ */ new WeakMap();
+var LIMIT = 128;
+function clearBattleVisualEvents(battle3) {
+  streams.delete(battle3);
+}
+__name(clearBattleVisualEvents, "clearBattleVisualEvents");
+function readBattleVisualEvents(battle3) {
+  return streams.get(battle3)?.events ?? [];
+}
+__name(readBattleVisualEvents, "readBattleVisualEvents");
+function recordBattleImpact(battle3, target3, kind, amount) {
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  let stream = streams.get(battle3);
+  if (!stream) streams.set(battle3, stream = { next: 1, events: [] });
+  stream.events.push({
+    seq: stream.next++,
+    time: battle3.time,
+    kind,
+    amount,
+    team: target3.team,
+    column: target3.column ?? null,
+    row: target3.row ?? null,
+    unitId: target3.id ?? null
+  });
+  if (stream.events.length > LIMIT) stream.events.splice(0, stream.events.length - LIMIT);
+}
+__name(recordBattleImpact, "recordBattleImpact");
+
 // src/balance-config.js
 var SUPPORT_BALANCE = Object.freeze({
   materialGrants: Object.freeze({ "\u8CC7\u6750\u8ABF\u9054": 25, "\u7DCA\u6025\u8CC7\u6750\u8ABF\u9054": 18, "\u5927\u898F\u6A21\u8ABF\u9054": 55 }),
@@ -1665,7 +1694,9 @@ function advanceBattle(b, dt, onEffect = null) {
   const totals = /* @__PURE__ */ new Map();
   for (const effect of effects) {
     if (effect.kind === "core") {
-      b.health[effect.team] = Math.max(0, b.health[effect.team] - effect.damage);
+      const before = b.health[effect.team];
+      b.health[effect.team] = Math.max(0, before - effect.damage);
+      recordBattleImpact(b, { team: effect.team }, "damage", before - b.health[effect.team]);
       continue;
     }
     const id = effect.target.id;
@@ -1674,7 +1705,12 @@ function advanceBattle(b, dt, onEffect = null) {
     totals.set(id, data);
   }
   for (const { unit: unit3, damage, heal } of totals.values()) {
-    unit3.hp = Math.min(unit3.maxHP, Math.max(0, unit3.hp + heal - damage));
+    const before = unit3.hp;
+    unit3.hp = Math.min(unit3.maxHP, Math.max(0, before + heal - damage));
+    const effectiveHeal = Math.min(heal, Math.max(0, unit3.maxHP - before + damage));
+    const effectiveDamage = Math.min(damage, before + effectiveHeal);
+    recordBattleImpact(b, unit3, "damage", effectiveDamage);
+    recordBattleImpact(b, unit3, "heal", effectiveHeal);
     if (unit3.hp === 0) {
       unit3.deadUntil = b.time + 10;
       b.events.unshift(`${unit3.name} \u6483\u7834`);
@@ -1781,12 +1817,16 @@ function activateSupportFromHand(b, index, targetSpec = null, actor = 0) {
     return { ok: true, message };
   }
   if (name === "\u5FDC\u6025\u51E6\u7F6E") {
-    u.hp = Math.min(u.maxHP, u.hp + SUPPORT_BALANCE.firstAidHeal);
+    const before = u.hp;
+    u.hp = Math.min(u.maxHP, before + SUPPORT_BALANCE.firstAidHeal);
+    recordBattleImpact(b, u, "heal", u.hp - before);
     return commit(b, index, name, `${u.name}\u3092\u56DE\u5FA9`);
   }
   if (["\u96C6\u4E2D\u7832\u6483", "\u5BFE\u88C5\u7532\u30ED\u30B1\u30C3\u30C8", "\u5BFE\u6B69\u5175\u7206\u6483"].includes(name)) {
     let damage = name === "\u96C6\u4E2D\u7832\u6483" ? SUPPORT_BALANCE.artilleryDamage : name === "\u5BFE\u88C5\u7532\u30ED\u30B1\u30C3\u30C8" ? u.tags.includes("\u8ECA\u4E21") ? SUPPORT_BALANCE.antiArmor.vehicle : SUPPORT_BALANCE.antiArmor.other : u.tags.includes("\u6B69\u5175") ? SUPPORT_BALANCE.antiInfantry.infantry : SUPPORT_BALANCE.antiInfantry.other;
-    u.hp = Math.max(0, u.hp - damage);
+    const before = u.hp;
+    u.hp = Math.max(0, before - damage);
+    recordBattleImpact(b, u, "damage", before - u.hp);
     if (u.hp === 0) u.deadUntil = b.time + BATTLE_RULES.debrisSeconds;
     return commit(b, index, name, `${u.name}\u3078${damage}\u78BA\u5B9A\u30C0\u30E1\u30FC\u30B8`);
   }
@@ -5352,6 +5392,7 @@ function resetLocalMatch(factory2, battle3, {
   freshBattle.stats = stats;
   freshBattle.scriptedOpponents = scriptedOpponents;
   replaceState(battle3, freshBattle);
+  clearBattleVisualEvents(battle3);
 }
 __name(resetLocalMatch, "resetLocalMatch");
 
@@ -8490,14 +8531,8 @@ function battleCardStatus(unit3, time = 0) {
   return { removing, hpFraction, reloadVisible, reloadFraction, removalSeconds };
 }
 __name(battleCardStatus, "battleCardStatus");
-var RELOAD_TEXTURE_STEPS = 24;
 function battleCardTextureStatus(status2) {
-  return [
-    status2.removing,
-    status2.hpFraction,
-    status2.removalSeconds,
-    status2.reloadVisible ? Math.floor(status2.reloadFraction * RELOAD_TEXTURE_STEPS) : null
-  ];
+  return [status2.removing, status2.hpFraction, status2.removalSeconds];
 }
 __name(battleCardTextureStatus, "battleCardTextureStatus");
 
@@ -8510,7 +8545,7 @@ var node2 = /* @__PURE__ */ __name((tag, className, text = "") => {
 }, "node");
 var modsText = /* @__PURE__ */ __name((mods2) => (mods2.includes("attack") ? "\u2694" : "") + (mods2.includes("hp") ? "\u2665" : "") + (mods2.includes("reload") ? "\u21BB" : ""), "modsText");
 var views = /* @__PURE__ */ new WeakMap();
-function renderBattleCardSlot(slot2, unit3, time, column, row, appearance = unit3 ? resolveCardAppearance(unit3.name) : null) {
+function renderBattleCardSlot(slot2, unit3, time, column, row, appearance = unit3 ? resolveCardAppearance(unit3.name) : null, visualProgress = null) {
   const signature = unit3 ? JSON.stringify([unit3.name, unit3.mods, cardAppearanceKey(appearance)]) : `empty:${column}:${row}`;
   let view = views.get(slot2);
   if (view?.signature !== signature) {
@@ -8545,7 +8580,8 @@ function renderBattleCardSlot(slot2, unit3, time, column, row, appearance = unit
     view.damage = damage;
   }
   if (view.reload.hidden !== !status2.reloadVisible) view.reload.hidden = !status2.reloadVisible;
-  const charge = status2.reloadFraction * 100;
+  view.unitId = unit3.id;
+  const charge = (visualProgress ?? status2.reloadFraction) * 100;
   if (view.charge !== charge) {
     view.reload.style.setProperty("--reload-progress", charge + "%");
     view.charge = charge;
@@ -8574,6 +8610,149 @@ function renderBattleCardSlot(slot2, unit3, time, column, row, appearance = unit
   }
 }
 __name(renderBattleCardSlot, "renderBattleCardSlot");
+function updateBattleCardReload(slot2, unit3, progress) {
+  const view = views.get(slot2);
+  if (!view?.reload || !unit3 || view.unitId !== unit3.id) return;
+  const visible = progress != null && unit3.hp > 0 && unit3.deadUntil === null;
+  if (view.reload.hidden !== !visible) view.reload.hidden = !visible;
+  if (visible) {
+    const charge = progress * 100;
+    if (view.charge !== charge) {
+      view.reload.style.setProperty("--reload-progress", charge + "%");
+      view.charge = charge;
+    }
+  }
+}
+__name(updateBattleCardReload, "updateBattleCardReload");
+
+// src/battle-reload-motion.js
+function createReloadMotion() {
+  const tracks = /* @__PURE__ */ new Map();
+  function reset3() {
+    tracks.clear();
+  }
+  __name(reset3, "reset");
+  function update(battle3, now, blocked2 = false) {
+    const result2 = /* @__PURE__ */ new Map();
+    const running = !blocked2 && !battle3.victor && battle3.time >= battle3.ready;
+    for (const unit3 of battle3.units.flat(2)) {
+      if (!unit3 || unit3.id == null) continue;
+      const status2 = battleCardStatus(unit3, battle3.time);
+      if (!status2.reloadVisible) {
+        tracks.delete(unit3.id);
+        continue;
+      }
+      const value = status2.reloadFraction;
+      let previous = tracks.get(unit3.id);
+      if (!previous || !running || battle3.time < previous.time || previous.interval !== unit3.interval) {
+        previous = { value, time: battle3.time, at: now, velocity: 0, lookahead: 0, interval: unit3.interval };
+        tracks.set(unit3.id, previous);
+      } else if (previous.time !== battle3.time || previous.value !== value) {
+        const dt = (battle3.time - previous.time) * 1e3;
+        const wall = now - previous.at;
+        const diff = value >= previous.value ? value - previous.value : 1 - previous.value + value;
+        const velocity = dt > 0 && dt <= 250 && wall <= 350 && diff <= 0.9 ? diff / dt : 0;
+        previous = { value, time: battle3.time, at: now, velocity, lookahead: Math.min(120, Math.max(20, wall)), interval: unit3.interval };
+        tracks.set(unit3.id, previous);
+      }
+      result2.set(unit3.id, Math.min(1, previous.value + previous.velocity * Math.min(previous.lookahead, Math.max(0, now - previous.at))));
+    }
+    for (const id of tracks.keys()) if (!result2.has(id)) tracks.delete(id);
+    return result2;
+  }
+  __name(update, "update");
+  return { update, reset: reset3 };
+}
+__name(createReloadMotion, "createReloadMotion");
+
+// src/battle-impact-view.js
+function createBattleImpactReader() {
+  let cursor = null, lastTime = null, previous = /* @__PURE__ */ new Map();
+  const snapshot = /* @__PURE__ */ __name((b) => {
+    const values = /* @__PURE__ */ new Map();
+    for (const unit3 of b.units.flat(2)) if (unit3) values.set("u" + unit3.id, {
+      hp: unit3.hp,
+      team: unit3.team,
+      column: unit3.column,
+      row: unit3.row,
+      unitId: unit3.id
+    });
+    for (let team = 0; team < 2; team++) values.set("c" + team, { hp: b.health[team], team, column: null, row: null, unitId: null });
+    return values;
+  }, "snapshot");
+  function poll(battle3, visible) {
+    const remote = battle3.multiplayer ? battle3.visualEvents : readBattleVisualEvents(battle3);
+    const events = Array.isArray(remote) ? remote : null;
+    const latest = events?.at(-1)?.seq ?? 0;
+    const next = snapshot(battle3);
+    const reset3 = cursor === null || battle3.time < lastTime || events && latest < cursor;
+    const output = [];
+    if (visible && !reset3) {
+      if (events) {
+        for (const event of events) if (event.seq > cursor && event.time >= battle3.time - 0.8) output.push(event);
+      } else {
+        for (const [key4, item] of next) {
+          const old = previous.get(key4);
+          const delta = old ? item.hp - old.hp : 0;
+          if (delta) output.push({ ...item, kind: delta < 0 ? "damage" : "heal", amount: Math.abs(delta) });
+        }
+      }
+    }
+    previous = next;
+    cursor = latest;
+    lastTime = battle3.time;
+    return output;
+  }
+  __name(poll, "poll");
+  return { poll, reset() {
+    cursor = null;
+    lastTime = null;
+    previous.clear();
+  } };
+}
+__name(createBattleImpactReader, "createBattleImpactReader");
+function createBattleImpactView() {
+  const active2 = /* @__PURE__ */ new Map();
+  function remove2(key4) {
+    const item = active2.get(key4);
+    if (!item) return;
+    clearTimeout(item.timer);
+    item.node.remove();
+    active2.delete(key4);
+  }
+  __name(remove2, "remove");
+  function show(key4, anchor, event, rect = null, now = performance.now()) {
+    if (!anchor || !Number.isFinite(event.amount) || event.amount <= 0) return;
+    const previous = active2.get(key4);
+    if (previous && previous.node.isConnected && previous.anchor === anchor && now - previous.started < 120) {
+      previous.amount += event.amount;
+      previous.number.textContent = (event.kind === "heal" ? "+" : "\u2212") + Math.round(previous.amount * 100) / 100;
+      return;
+    }
+    remove2(key4);
+    const node3 = document.createElement("span");
+    node3.className = "combat-impact " + event.kind;
+    node3.setAttribute("aria-hidden", "true");
+    if (rect) {
+      node3.style.setProperty("--impact-font", Math.max(10, Math.min(26, (rect.right - rect.left) * 0.31)) + "px");
+      Object.assign(node3.style, { left: rect.left + "px", top: rect.top + "px", width: rect.right - rect.left + "px", height: rect.bottom - rect.top + "px", right: "auto", bottom: "auto" });
+    }
+    const flash = document.createElement("span");
+    flash.className = "combat-impact-flash";
+    const number = document.createElement("span");
+    number.className = "combat-impact-number";
+    number.textContent = (event.kind === "heal" ? "+" : "\u2212") + Math.round(event.amount * 100) / 100;
+    node3.append(flash, number);
+    anchor.append(node3);
+    const timer = setTimeout(() => remove2(key4), 680);
+    active2.set(key4, { node: node3, number, anchor, amount: event.amount, started: now, timer });
+  }
+  __name(show, "show");
+  return { show, clear() {
+    for (const key4 of active2.keys()) remove2(key4);
+  } };
+}
+__name(createBattleImpactView, "createBattleImpactView");
 
 // src/battle-card-canvas.js
 var CARD_TEXTURE_WIDTH = 512;
@@ -8631,7 +8810,8 @@ function cardArtwork(unit3, team, col, row, {
   frame = null,
   highlighted = false,
   time = 0,
-  canvas: existingCanvas = null
+  canvas: existingCanvas = null,
+  drawReload = true
 } = {}) {
   const canvas = existingCanvas || document.createElement("canvas");
   if (canvas.width !== CARD_TEXTURE_WIDTH) canvas.width = CARD_TEXTURE_WIDTH;
@@ -8672,7 +8852,7 @@ function cardArtwork(unit3, team, col, row, {
     ctx.fillStyle = status2.removing ? "rgba(5,13,22,.85)" : "rgba(5,13,22,.67)";
     ctx.fillRect(0, 0, width, height * (1 - status2.hpFraction));
   }
-  if (status2.reloadVisible) drawReloadRing(ctx, width, height, status2.reloadFraction);
+  if (drawReload && status2.reloadVisible) drawReloadRing(ctx, width, height, status2.reloadFraction);
   drawRim();
   if (hasArt) {
     const gradient = ctx.createLinearGradient(0, px(8), 0, px(66));
@@ -8702,7 +8882,7 @@ function cardArtwork(unit3, team, col, row, {
 }
 __name(cardArtwork, "cardArtwork");
 
-// src/battle-3d.js?v=4.7.33
+// src/battle-3d.js?v=4.8.0-alpha.3.61
 var THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 var CARD_WIDTH = 1.54;
 var CARD_HEIGHT = CARD_WIDTH * 7 / 5;
@@ -8873,6 +9053,41 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
     texture.generateMipmaps = true;
     return texture;
   }, "textureFromCanvas");
+  const ringGeometry = new THREE.PlaneGeometry(CARD_WIDTH * 0.62, CARD_WIDTH * 0.62);
+  const ringVertex = `
+    varying vec2 vUv;
+    void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }
+  `;
+  const ringFragment = `
+    varying vec2 vUv;
+    uniform float progress;
+    void main(){
+      vec2 p=vUv-vec2(.5);
+      float r=length(p);
+      float edge=smoothstep(.385,.405,r)*(1.0-smoothstep(.48,.5,r));
+      float turn=fract(atan(p.x,p.y)/6.28318530718+1.0);
+      float filled=step(turn,progress)*step(.00001,progress);
+      vec3 col=mix(vec3(.039,.09,.125),vec3(.863,.957,.988),filled);
+      gl_FragColor=vec4(col,edge*mix(.48,.85,filled));
+    }
+  `;
+  function makeRing() {
+    const material = new THREE.ShaderMaterial({
+      vertexShader: ringVertex,
+      fragmentShader: ringFragment,
+      uniforms: { progress: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(ringGeometry, material);
+    ring.position.z = 6e-3;
+    ring.visible = false;
+    ring.renderOrder = 2;
+    return ring;
+  }
+  __name(makeRing, "makeRing");
+  let visualProgress = /* @__PURE__ */ new Map();
   for (const team of [0, 1]) {
     for (const row of [0, 1]) {
       for (let col = 0; col < COLUMNS; col++) {
@@ -8882,9 +9097,11 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
         );
         mesh.rotation.x = -Math.PI / 2;
         mesh.userData = { team, col, row };
+        const ring = makeRing();
+        mesh.add(ring);
         scene.add(mesh);
         slotObjects.push(mesh);
-        slots2.set(`${team}-${col}-${row}`, { mesh, signature: "" });
+        slots2.set(`${team}-${col}-${row}`, { mesh, ring, unitId: null, signature: "" });
       }
     }
   }
@@ -8897,7 +9114,11 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
       const unit3 = battle3.units[team]?.[col]?.[row] || null;
       const side = team === myTeam ? "ally" : "enemy";
       const highlighted = !!tutorialTarget && team === myTeam && row === tutorialTarget.row && (tutorialTarget.col == null || col === tutorialTarget.col) && !unit3;
-      const status2 = unit3 ? battleCardTextureStatus(battleCardStatus(unit3, battle3.time)) : null;
+      const cardStatus = unit3 ? battleCardStatus(unit3, battle3.time) : null;
+      const status2 = cardStatus ? battleCardTextureStatus(cardStatus) : null;
+      entry.unitId = unit3?.id ?? null;
+      entry.ring.visible = Boolean(cardStatus?.reloadVisible);
+      if (entry.ring.visible) entry.ring.material.uniforms.progress.value = visualProgress.get(unit3.id) ?? cardStatus.reloadFraction;
       const appearance = unit3 ? battleCardAppearance(unit3.name, team === myTeam) : null;
       const signature = JSON.stringify([side, unit3?.name, unit3?.hp, unit3?.maxHP, unit3?.mods, status2, highlighted, appearance && cardAppearanceKey(appearance)]);
       if (signature !== entry.signature) {
@@ -8906,7 +9127,8 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
           ...getCosmetics(appearance),
           highlighted,
           time: battle3.time,
-          canvas: texture.image
+          canvas: texture.image,
+          drawReload: false
         });
         texture.needsUpdate = true;
         entry.signature = signature;
@@ -8948,6 +9170,23 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
   update();
   return {
     update,
+    animate(progress) {
+      visualProgress = progress;
+      let changed = false;
+      for (const entry of slots2.values()) {
+        const value = progress.get(entry.unitId);
+        const visible = value != null;
+        if (entry.ring.visible !== visible) {
+          entry.ring.visible = visible;
+          changed = true;
+        }
+        if (visible && entry.ring.material.uniforms.progress.value !== value) {
+          entry.ring.material.uniforms.progress.value = value;
+          changed = true;
+        }
+      }
+      if (changed && container.clientWidth && container.clientHeight) renderer.render(scene, camera);
+    },
     hitAt,
     slotBox(team, col, row) {
       const mesh = slots2.get(`${team}-${col}-${row}`)?.mesh;
@@ -8976,7 +9215,9 @@ async function createBattle3D(container, getBattle, getMyTeam, onSlotClick) {
       for (const entry of slots2.values()) {
         disposeTexture(entry.mesh);
         entry.mesh.geometry.dispose();
+        entry.ring.material.dispose();
       }
+      ringGeometry.dispose();
       ground.geometry.dispose();
       boardMaterial.dispose();
       renderer.dispose();
@@ -9002,8 +9243,13 @@ function mountBattle(b, element3, onChange, commandExecutor = null, getTeam2 = (
   modeButton.setAttribute("aria-label", "\u6226\u95D8\u753B\u9762\u306E2D\u30683D\u8868\u793A\u3092\u5207\u308A\u66FF\u3048");
   element3.querySelector(".combat-top").append(modeButton);
   const battlefield = element3.querySelector(".combat-battlefield");
+  const reloadMotion = createReloadMotion(), impactReader = createBattleImpactReader(), impactView = createBattleImpactView();
+  const slotRefs = /* @__PURE__ */ new Map();
+  let smoothProgress = /* @__PURE__ */ new Map(), wasVisible = false;
+  const slotKey = /* @__PURE__ */ __name((team, col, row) => `${team}:${col}:${row}`, "slotKey");
   function applyDisplayMode() {
     const enabled3D = displayMode === "3d" && Boolean(threeView);
+    impactView.clear();
     battlefield.classList.toggle("has-three", enabled3D);
     battlefield.classList.toggle("flat-2d", !enabled3D);
     threeContainer.hidden = !enabled3D;
@@ -9284,6 +9530,53 @@ function mountBattle(b, element3, onChange, commandExecutor = null, getTeam2 = (
     threeView.setTutorialTarget(tutorialTarget);
     applyDisplayMode();
   }).catch((error) => console.warn("3D fallback:", error));
+  function animate(now, visible, blocked2 = false) {
+    if (!visible) {
+      if (wasVisible) {
+        reloadMotion.reset();
+        impactReader.reset();
+        impactView.clear();
+        smoothProgress = /* @__PURE__ */ new Map();
+      }
+      wasVisible = false;
+      return;
+    }
+    wasVisible = true;
+    smoothProgress = reloadMotion.update(b, now, blocked2);
+    const useThree = !threeContainer.hidden && Boolean(threeView);
+    if (useThree) threeView.animate(smoothProgress);
+    else for (const team of [0, 1]) for (let col = 0; col < 5; col++) for (let row = 0; row < 2; row++) {
+      const u = b.units[team]?.[col]?.[row], slot2 = slotRefs.get(slotKey(team, col, row));
+      if (slot2 && u) updateBattleCardReload(slot2, u, smoothProgress.get(u.id));
+    }
+    for (const event of impactReader.poll(b, true)) {
+      if (!["damage", "heal"].includes(event.kind) || ![0, 1].includes(event.team)) continue;
+      if (event.unitId == null) {
+        const target3 = element3.querySelector(event.team === myTeam() ? "#combatAlly" : "#combatEnemy");
+        impactView.show(`core:${event.team}:${event.kind}`, target3, event, null, now);
+        continue;
+      }
+      const current2 = b.units[event.team].flat().find((u) => u?.id === event.unitId);
+      if (!current2) continue;
+      const key4 = `${useThree ? "3" : "2"}:${event.unitId}:${event.kind}`;
+      if (useThree) {
+        const rect = threeView.slotBox(event.team, current2.column, current2.row);
+        if (rect) impactView.show(key4, threeContainer, event, rect, now);
+      } else {
+        const slot2 = slotRefs.get(slotKey(event.team, current2.column, current2.row));
+        if (slot2?.dataset.unitId === String(current2.id)) impactView.show(key4, slot2, event, null, now);
+      }
+    }
+  }
+  __name(animate, "animate");
+  function resetVisuals() {
+    reloadMotion.reset();
+    impactReader.reset();
+    impactView.clear();
+    smoothProgress = /* @__PURE__ */ new Map();
+    wasVisible = false;
+  }
+  __name(resetVisuals, "resetVisuals");
   function render2(force = false) {
     const remaining = Math.max(0, Math.ceil(b.ready - b.time));
     element3.querySelector("#battlePhase").textContent = b.victor ? b.victor === "draw" ? "\u5F15\u304D\u5206\u3051" : b.multiplayer ? b.victor === "team" + myTeam() ? "\u52DD\u5229" : "\u6557\u5317" : { cpu: "\u6557\u5317", player: "\u52DD\u5229" }[b.victor] : remaining > 0 ? `\u6E96\u5099\u6642\u9593 \u6B8B\u308A${remaining}\u79D2 \u2014 \u5DE5\u5834\u306F\u7A3C\u50CD\u4E2D` : `\u6226\u95D8\u4E2D \u30FB${Math.floor(b.time - b.ready)}\u79D2`;
@@ -9309,8 +9602,10 @@ function mountBattle(b, element3, onChange, commandExecutor = null, getTeam2 = (
       slot2.dataset.column = col;
       slot2.dataset.row = row;
       slot2.dataset.empty = String(!u);
+      slot2.dataset.unitId = u ? String(u.id) : "";
+      slotRefs.set(slotKey(team, col, row), slot2);
       slot2.classList.toggle("training-deploy-target", !u && team === myTeam() && tutorialTarget?.row === row && (tutorialTarget.col == null || tutorialTarget.col === col));
-      renderBattleCardSlot(slot2, u, b.time, col, row, u ? battleCardAppearance(u.name, team === myTeam()) : null);
+      renderBattleCardSlot(slot2, u, b.time, col, row, u ? battleCardAppearance(u.name, team === myTeam()) : null, u ? smoothProgress.get(u.id) : null);
       slot2.onclick = () => {
         if (pending) {
           chooseSlot(team, col, row);
@@ -9374,11 +9669,12 @@ function mountBattle(b, element3, onChange, commandExecutor = null, getTeam2 = (
   }
   __name(updateCancel, "updateCancel");
   const originalRender = render2;
-  return { hasPendingSupport: /* @__PURE__ */ __name(() => !!pending, "hasPendingSupport"), pendingSupportPhase: /* @__PURE__ */ __name(() => pending?.phase ?? null, "pendingSupportPhase"), clearPendingSupport: /* @__PURE__ */ __name(() => {
+  return { animate, hasPendingSupport: /* @__PURE__ */ __name(() => !!pending, "hasPendingSupport"), pendingSupportPhase: /* @__PURE__ */ __name(() => pending?.phase ?? null, "pendingSupportPhase"), clearPendingSupport: /* @__PURE__ */ __name(() => {
     pending = null;
     render2(true);
     updateCancel();
   }, "clearPendingSupport"), resetInteraction: /* @__PURE__ */ __name(() => {
+    resetVisuals();
     stopDrag();
     closeDestruct();
     pending = null;
@@ -11207,6 +11503,8 @@ function createMatchRuntime({
   isBattleVisible = /* @__PURE__ */ __name(() => false, "isBattleVisible"),
   renderFactory,
   renderBattle,
+  animateBattle = /* @__PURE__ */ __name(() => {
+  }, "animateBattle"),
   updateHud: updateHud2,
   updateLiveFacility: updateLiveFacility2,
   reportError,
@@ -11272,6 +11570,7 @@ function createMatchRuntime({
     if (!running) return;
     frameId = clock.requestFrame(frame);
     const battleVisible = isBattleVisible();
+    guard("\u6226\u95D8\u6F14\u51FA\u30A8\u30E9\u30FC", () => animateBattle(timestamp, battleVisible && !isMenuOpen(), Boolean(paused() || getTutorial()?.battleFrozen())));
     const interval = battleVisible ? timing.battleDrawMs : timing.factoryDrawMs;
     if (timestamp - lastDraw < interval) return;
     lastDraw = timestamp;
@@ -11598,7 +11897,7 @@ function createGameScreenController({ factory: factory2, battle: battle3, dock, 
 __name(createGameScreenController, "createGameScreenController");
 
 // src/app.js
-console.info("[Factory Card Game] v4.8.0-alpha.3.60");
+console.info("[Factory Card Game] v4.8.0-alpha.3.61");
 var session = null;
 var state = initialState();
 var battle2 = createBattle(state);
@@ -11737,6 +12036,7 @@ var runtime = createMatchRuntime({
     positionFloat();
   }, "renderFactory"),
   renderBattle: /* @__PURE__ */ __name(() => battleUI.render(), "renderBattle"),
+  animateBattle: battleUI.animate,
   updateHud,
   updateLiveFacility,
   reportError: diagnostics.report

@@ -2,6 +2,7 @@
 import {initialState,step} from './engine.js';
 import {createBattle,advanceBattle,deployFromHand,selfDestruct,activateSupportFromHand} from './battle.js';
 import {executeCommand} from './commands.js';
+import {readBattleVisualEvents} from './battle-visual-events.js';
 const clone=x=>JSON.parse(JSON.stringify(x));
 export const DUEL_SNAPSHOT_VERSION=1;
 export function createDuel(options={}){
@@ -52,5 +53,5 @@ export function importDuelSnapshot(snapshot){
 export function getDuelView(duel,team){
  if(![0,1].includes(team))throw Error('Invalid player');
  const {factory,factories,stats,...battle}=duel.battle;
- return {team,factory:clone(duel.factories[team]),battle:clone(battle),opponent:{headquartersHP:duel.battle.health[1-team]}};
+ return {team,factory:clone(duel.factories[team]),battle:{...clone(battle),visualEvents:clone(readBattleVisualEvents(duel.battle).filter(event=>event.time>=duel.battle.time-.8))},opponent:{headquartersHP:duel.battle.health[1-team]}};
 }
